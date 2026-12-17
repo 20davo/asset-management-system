@@ -1,22 +1,26 @@
 :root {
-  font-family: 'Manrope', 'Segoe UI', sans-serif;
+  font-family: 'Segoe UI', system-ui, sans-serif;
   line-height: 1.5;
   font-weight: 400;
-  color: #12161d;
-  background: #edf1f5;
+  color: var(--text-primary);
+  background: var(--background);
 
-  --background: #edf1f5;
-  --background-rgb: 237, 241, 245;
+  --background: #f1f4f7;
+  --background-rgb: 241, 244, 247;
   --surface: rgba(255, 255, 255, 0.84);
   --surface-strong: rgba(255, 255, 255, 0.94);
   --surface-soft: rgba(17, 24, 39, 0.035);
   --surface-hover: rgba(17, 24, 39, 0.055);
 
-  --text-primary: #12161d;
+  --text-primary: #151c27;
   --text-secondary: #505968;
-  --text-muted: #7b8695;
+  --text-muted: #606e7d;
 
-  --border: rgba(17, 24, 39, 0.09);
+  --border: #dfe5e9;
+  --accent: #08665f;
+  --tint: #e2f2ef;
+  --ink-soft: #586777;
+  --muted-edge: #cfd7df;
   --border-strong: rgba(17, 24, 39, 0.16);
 
   --primary: #151922;
@@ -83,6 +87,10 @@
   --text-muted: #8d9aab;
 
   --border: rgba(148, 163, 184, 0.18);
+  --accent: #8ad6cb;
+  --tint: #143734;
+  --ink-soft: #b5c0cf;
+  --muted-edge: #354253;
   --border-strong: rgba(148, 163, 184, 0.28);
 
   --primary: #e8edf4;
@@ -139,8 +147,8 @@
   --space-10: 40px;
 
   --radius-sm: 8px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
+  --radius-md: 7px;
+  --radius-lg: 12px;
   --radius-pill: 999px;
 
   --text-xs: 12px;
@@ -149,20 +157,20 @@
   --text-md: 15px;
   --text-lg: 18px;
   --text-xl: 22px;
-  --text-display: clamp(1.75rem, 2.5vw, 2.25rem);
+  --text-display: 32px;
 
   --weight-regular: 400;
   --weight-medium: 500;
   --weight-semibold: 600;
-  --weight-bold: 700;
+  --weight-bold: 650;
   --weight-extrabold: 800;
 
-  --focus: #151922;
+  --focus: #20887e;
 
-  --state-ok: #16a34a;
+  --state-ok: #159369;
   --state-neutral: #64748b;
-  --state-warn: #d97706;
-  --state-danger: #dc2626;
+  --state-warn: #b16b09;
+  --state-danger: #b23529;
 
   --state-ok-soft: rgba(22, 163, 74, 0.1);
   --state-neutral-soft: rgba(100, 116, 139, 0.1);
@@ -179,8 +187,8 @@
 
   --state-ok: #4ade80;
   --state-neutral: #94a3b8;
-  --state-warn: #fbbf24;
-  --state-danger: #f87171;
+  --state-warn: #e7ad52;
+  --state-danger: #ff9b94;
 
   --state-ok-soft: rgba(74, 222, 128, 0.14);
   --state-neutral-soft: rgba(148, 163, 184, 0.14);

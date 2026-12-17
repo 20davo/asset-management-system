@@ -1,4 +1,5 @@
-﻿import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Panel } from '../components/shared/Panel'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import {
   createEquipment,
@@ -8,10 +9,11 @@ import {
   markEquipmentMaintenance,
   updateEquipment,
 } from '../api/equipmentApi'
+import { getMyCheckouts } from '../api/checkoutApi'
 import { useAuth } from '../context/AuthContext'
 import type { EquipmentListItem } from '../types/equipment'
 import { getCheckoutWarning, WARNING_FILTERS } from '../utils/checkoutDeadlines'
-import { formatDate } from '../utils/dates'
+import { DateTimeValue } from '../components/shared/DateTimeValue'
 import { getStatusLabel } from '../utils/labels'
 import { getApiErrorMessage } from '../utils/apiErrors'
 import { getApiMessage } from '../utils/apiMessages'
@@ -31,25 +33,47 @@ import { FilterPanel } from '../components/shared/FilterPanel'
 import { SortableHeading } from '../components/shared/SortableHeading'
 import { ViewSwitch } from '../components/shared/ViewSwitch'
 import { WarningFilterSelect } from '../components/shared/WarningFilterSelect'
-import { emptyEquipmentForm, getUniqueCategories, useEquipmentForm } from '../hooks/useEquipmentForm'
+import {
+  emptyEquipmentForm,
+  getUniqueCategories,
+  useEquipmentForm,
+} from '../hooks/useEquipmentForm'
 
 const CATEGORY_DATALIST_ID = 'equipment-category-suggestions'
+const MOBILE_QUERY = '(max-width: 780px)'
 
-type EquipmentSortField = 'asset' | 'assignee' | 'serial' | 'status' | 'recorded'
+type EquipmentSortField = 'asset' | 'assignee' | 'serial' | 'status' | 'recorded' | 'due'
 
 function EquipmentListPage() {
   const { user } = useAuth()
   const { language, t } = useLanguage()
   const isAdmin = user?.role === 'Admin'
   const [searchParams, setSearchParams] = useSearchParams()
+  const [mobile, setMobile] = useState(() => window.matchMedia(MOBILE_QUERY).matches)
+  useEffect(() => {
+    const query = window.matchMedia(MOBILE_QUERY)
+    const update = () => setMobile(query.matches)
+    query.addEventListener('change', update)
+    return () => query.removeEventListener('change', update)
+  }, [])
+  const [now, setNow] = useState(Date.now)
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 60000)
+    return () => window.clearInterval(timer)
+  }, [])
 
   const [equipments, setEquipments] = useState<EquipmentListItem[]>([])
+  const [myAssets, setMyAssets] = useState<Set<number>>(new Set())
   const [isLoading, setIsLoading] = useState(true)
   const [errorMessage, setErrorMessage] = useState('')
   const [successMessage, setSuccessMessage] = useState('')
 
   const categories = useMemo(
-    () => getUniqueCategories(equipments.map((equipment) => equipment.category), language),
+    () =>
+      getUniqueCategories(
+        equipments.map((equipment) => equipment.category),
+        language,
+      ),
     [equipments, language],
   )
   const createForm = useEquipmentForm({
@@ -72,25 +96,23 @@ function EquipmentListPage() {
   const addButtonRef = useRef<HTMLButtonElement | null>(null)
   const createPanelRef = useRef<HTMLElement | null>(null)
   const restoreAddFocus = useRef(false)
-  const inventoryView = getEnumSearchParam(
-    searchParams,
-    'view',
-    ['cards', 'list'] as const,
-    'list',
-  )
+  const inventoryView = getEnumSearchParam(searchParams, 'view', ['cards', 'list'] as const, 'list')
   const searchQuery = getTextSearchParam(searchParams, 'search')
-  const statusFilter = searchParams.get('status') ?? 'all'
-  const categoryFilter = searchParams.get('category') ?? 'all'
-  const warningFilter = getEnumSearchParam(
+  const statusFilter = getEnumSearchParam(
     searchParams,
-    'warning',
-    WARNING_FILTERS,
+    'status',
+    ['all', 'Available', 'CheckedOut', 'Maintenance'] as const,
     'all',
   )
+  const categoryFilter = searchParams.get('category') ?? 'all'
+  const warningFilter =
+    !isAdmin || statusFilter !== 'CheckedOut'
+      ? 'all'
+      : getEnumSearchParam(searchParams, 'warning', WARNING_FILTERS, 'all')
   const sortField = getEnumSearchParam(
     searchParams,
     'sort',
-    ['asset', 'assignee', 'serial', 'status', 'recorded'] as const,
+    ['asset', 'assignee', 'serial', 'status', 'recorded', 'due'] as const,
     'asset',
   )
   const sortDirection = getEnumSearchParam(searchParams, 'dir', ['asc', 'desc'] as const, 'asc')
@@ -98,14 +120,21 @@ function EquipmentListPage() {
   const loadEquipments = useCallback(async () => {
     try {
       setErrorMessage('')
-      const data = await getEquipments()
+      const [data, assignments] = await Promise.all([
+        getEquipments(),
+        isAdmin ? [] : getMyCheckouts().catch(() => []),
+      ])
+      // Names can be shared. Only mark an asset as mine if my active assignments confirm it.
+      setMyAssets(
+        new Set(assignments.filter((item) => !item.returnedAt).map((item) => item.equipment.id)),
+      )
       setEquipments(data)
     } catch (error: unknown) {
       setErrorMessage(getApiErrorMessage(error, t.inventory.loadError, language))
     } finally {
       setIsLoading(false)
     }
-  }, [language, t.inventory.loadError])
+  }, [isAdmin, language, t.inventory.loadError])
 
   useEffect(() => {
     void loadEquipments()
@@ -187,10 +216,7 @@ function EquipmentListPage() {
     }
   }
 
-  async function handleEditSubmit(
-    event: React.FormEvent<HTMLFormElement>,
-    equipmentId: number,
-  ) {
+  async function handleEditSubmit(event: React.FormEvent<HTMLFormElement>, equipmentId: number) {
     event.preventDefault()
     clearMessages()
     setIsUpdating(true)
@@ -265,15 +291,14 @@ function EquipmentListPage() {
     }
   }
 
-  const availableCount = equipments.filter(
-    (equipment) => equipment.status === 'Available',
-  ).length
-  const checkedOutCount = equipments.filter(
-    (equipment) => equipment.status === 'CheckedOut',
-  ).length
+  const availableCount = equipments.filter((equipment) => equipment.status === 'Available').length
+  const checkedOutCount = equipments.filter((equipment) => equipment.status === 'CheckedOut').length
   const maintenanceCount = equipments.filter(
     (equipment) => equipment.status === 'Maintenance',
   ).length
+  const overdueCount = equipments.filter((item) => getVisibleWarning(item) === 'overdue').length
+  const editing = equipments.find((item) => item.id === editingEquipmentId)
+  const recorded = searchParams.get('date') === 'recorded' || sortField === 'recorded'
   const newestEquipment = equipments.reduce<EquipmentListItem | undefined>(
     (newest, equipment) =>
       !newest || new Date(equipment.createdAt) > new Date(newest.createdAt) ? equipment : newest,
@@ -299,14 +324,10 @@ function EquipmentListPage() {
               .toLowerCase()
               .includes(normalizedQuery)
 
-      const matchesStatus =
-        statusFilter === 'all' ? true : equipment.status === statusFilter
+      const matchesStatus = statusFilter === 'all' ? true : equipment.status === statusFilter
       const matchesCategory =
         categoryFilter === 'all' ? true : equipment.category === categoryFilter
-      const matchesWarning =
-        statusFilter !== 'CheckedOut' || warningFilter === 'all'
-          ? true
-          : warning === warningFilter
+      const matchesWarning = warningFilter === 'all' || warning === warningFilter
 
       return matchesSearch && matchesStatus && matchesCategory && matchesWarning
     })
@@ -342,10 +363,19 @@ function EquipmentListPage() {
               language,
             ) * multiplier
           )
+        case 'due':
+          return (
+            compareVisibleDueDates(left, right) *
+            (canSeeCheckoutDetails(left) &&
+            left.activeCheckoutDueAt &&
+            canSeeCheckoutDetails(right) &&
+            right.activeCheckoutDueAt
+              ? multiplier
+              : 1)
+          )
         case 'recorded':
           return (
-            (new Date(left.createdAt).getTime() - new Date(right.createdAt).getTime()) *
-            multiplier
+            (new Date(left.createdAt).getTime() - new Date(right.createdAt).getTime()) * multiplier
           )
         case 'asset':
         default:
@@ -365,6 +395,7 @@ function EquipmentListPage() {
       sort: null,
       dir: null,
       view: null,
+      date: null,
     })
   }
 
@@ -372,7 +403,7 @@ function EquipmentListPage() {
     if (equipment.status === 'CheckedOut') {
       return {
         label: t.inventory.checkedOutBy,
-        value: isCurrentUserName(equipment.activeCheckoutUserName)
+        value: myAssets.has(equipment.id)
           ? t.common.me
           : equipment.activeCheckoutUserName || t.inventory.actorUnknown,
       }
@@ -409,21 +440,11 @@ function EquipmentListPage() {
       return true
     }
 
-    return equipment.status === 'CheckedOut' && isCurrentUserName(equipment.activeCheckoutUserName)
-  }
-
-  // The list API sends only the name of the holder, not the user id.
-  function isCurrentUserName(name: string | null) {
-    return (
-      !!user?.name &&
-      name?.trim().toLocaleLowerCase(language) === user.name.trim().toLocaleLowerCase(language)
-    )
+    return equipment.status === 'CheckedOut' && myAssets.has(equipment.id)
   }
 
   function getVisibleWarning(equipment: EquipmentListItem) {
-    return canSeeCheckoutDetails(equipment)
-      ? getCheckoutWarning(equipment.activeCheckoutDueAt, null)
-      : null
+    return isAdmin ? getCheckoutWarning(equipment.activeCheckoutDueAt, null) : null
   }
 
   function renderSortableHeading(field: EquipmentSortField, label: string) {
@@ -456,30 +477,6 @@ function EquipmentListPage() {
     const canSeeDueState = canSeeCheckoutDetails(equipment)
     const warning = getVisibleWarning(equipment)
 
-    if (editingEquipmentId === equipment.id) {
-      return (
-        <article key={equipment.id} className="section-card list-edit-panel">
-          <EquipmentForm
-            categoryDatalistId={CATEGORY_DATALIST_ID}
-            form={editForm.form}
-            idPrefix={`edit-${equipment.id}`}
-            isSubmitting={isUpdating}
-            mediaFallbackName={equipment.name}
-            onCancel={cancelEdit}
-            onCategoryBlur={editForm.normalizeCategory}
-            onCategoryChange={editForm.updateCategory}
-            onImageChange={editForm.handleImageChange}
-            onRemoveImage={editForm.removeImage}
-            onSubmit={(event) => handleEditSubmit(event, equipment.id)}
-            setForm={editForm.setForm}
-            submitLabel={t.inventory.saveChanges}
-            submittingLabel={t.inventory.saving}
-            title={t.inventory.editingTitle}
-          />
-        </article>
-      )
-    }
-
     return (
       <EquipmentCard
         key={equipment.id}
@@ -497,19 +494,52 @@ function EquipmentListPage() {
   }
 
   if (errorMessage && equipments.length === 0) {
-    return <FeedbackMessage type="error" message={errorMessage} />
+    return <FeedbackMessage persistent type="error" message={errorMessage} />
   }
+
+  const showSummary =
+    !!searchQuery ||
+    categoryFilter !== 'all' ||
+    statusFilter !== 'all' ||
+    warningFilter !== 'all' ||
+    searchParams.has('sort') ||
+    sortDirection !== 'asc' ||
+    recorded
+  const overdueButton = (
+    <button
+      type="button"
+      className="overdue-filter"
+      aria-pressed={warningFilter === 'overdue'}
+      onClick={() =>
+        setMergedSearchParams(
+          setSearchParams,
+          warningFilter === 'overdue'
+            ? { status: null, warning: null }
+            : { status: 'CheckedOut', warning: 'overdue' },
+        )
+      }
+    >
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        aria-hidden="true"
+      >
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 6v6l4 2" />
+      </svg>
+      {overdueCount} {t.common.warningOverdue.toLowerCase()}
+    </button>
+  )
 
   return (
     <div className="page-shell">
       <section className="page-hero">
         <div className="page-hero__content">
           <h1 className="page-title">{t.inventory.heroTitle}</h1>
-          <p className="page-hero__meta">
-            {newestEquipment
-              ? `${t.inventory.latestRecorded}: ${newestEquipment.name} ${formatDate(newestEquipment.createdAt, language)}`
-              : t.inventory.noRecorded}
-          </p>
         </div>
 
         {isAdmin && !isCreatePanelOpen && (
@@ -525,8 +555,20 @@ function EquipmentListPage() {
         )}
       </section>
 
-      {errorMessage && <FeedbackMessage type="error" message={errorMessage} />}
-      {successMessage && <FeedbackMessage type="success" message={successMessage} />}
+      {errorMessage && !isCreatePanelOpen && !editing && (
+        <FeedbackMessage
+          type="error"
+          message={errorMessage}
+          onDismiss={() => setErrorMessage('')}
+        />
+      )}
+      {successMessage && (
+        <FeedbackMessage
+          type="success"
+          message={successMessage}
+          onDismiss={() => setSuccessMessage('')}
+        />
+      )}
 
       <datalist id={CATEGORY_DATALIST_ID}>
         {categories.map((category) => (
@@ -534,54 +576,101 @@ function EquipmentListPage() {
         ))}
       </datalist>
 
-      {isAdmin && isCreatePanelOpen && (
-        <section
-          ref={createPanelRef}
-          className="section-card admin-panel"
-          aria-labelledby="create-form-title"
-        >
+      {isAdmin && editing && (
+        <Panel form title={t.inventory.editingTitle} dismiss={cancelEdit}>
+          {errorMessage && (
+            <FeedbackMessage
+              type="error"
+              message={errorMessage}
+              onDismiss={() => setErrorMessage('')}
+            />
+          )}
           <EquipmentForm
             categoryDatalistId={CATEGORY_DATALIST_ID}
-            form={createForm.form}
-            idPrefix="create"
-            isSubmitting={isCreating}
-            mediaFallbackName={t.inventory.name}
-            onCancel={cancelCreate}
-            onCategoryBlur={createForm.normalizeCategory}
-            onCategoryChange={createForm.updateCategory}
-            onImageChange={createForm.handleImageChange}
-            onRemoveImage={createForm.removeImage}
-            onSubmit={handleCreateSubmit}
-            setForm={createForm.setForm}
-            submitLabel={t.inventory.saveItem}
+            form={editForm.form}
+            idPrefix={`edit-${editing.id}`}
+            isSubmitting={isUpdating}
+            mediaFallbackName={editing.name}
+            onCancel={cancelEdit}
+            onCategoryBlur={editForm.normalizeCategory}
+            onCategoryChange={editForm.updateCategory}
+            onImageChange={editForm.handleImageChange}
+            onRemoveImage={editForm.removeImage}
+            onSubmit={(event) => handleEditSubmit(event, editing.id)}
+            setForm={editForm.setForm}
+            submitLabel={t.inventory.saveChanges}
             submittingLabel={t.inventory.saving}
-            title={t.inventory.adminTitle}
+            title={t.inventory.editingTitle}
           />
-        </section>
+        </Panel>
+      )}
+      {isAdmin && isCreatePanelOpen && (
+        <Panel form title={t.inventory.adminTitle} dismiss={cancelCreate}>
+          {errorMessage && (
+            <FeedbackMessage
+              type="error"
+              message={errorMessage}
+              onDismiss={() => setErrorMessage('')}
+            />
+          )}
+          <section
+            ref={createPanelRef}
+            className="section-card admin-panel"
+            aria-labelledby="create-form-title"
+          >
+            <EquipmentForm
+              categoryDatalistId={CATEGORY_DATALIST_ID}
+              form={createForm.form}
+              idPrefix="create"
+              isSubmitting={isCreating}
+              mediaFallbackName={t.inventory.name}
+              onCancel={cancelCreate}
+              onCategoryBlur={createForm.normalizeCategory}
+              onCategoryChange={createForm.updateCategory}
+              onImageChange={createForm.handleImageChange}
+              onRemoveImage={createForm.removeImage}
+              onSubmit={handleCreateSubmit}
+              setForm={createForm.setForm}
+              submitLabel={t.inventory.saveItem}
+              submittingLabel={t.inventory.saving}
+              title={t.inventory.adminTitle}
+            />
+          </section>
+        </Panel>
       )}
 
-      <section className="stats-grid">
-        <article className="stat-card">
-          <span className="stat-card__label">{t.inventory.total}</span>
-          <strong className="stat-card__value">{equipments.length}</strong>
-        </article>
-        <article className="stat-card">
-          <span className="stat-card__label">{t.inventory.available}</span>
-          <strong className="stat-card__value">{availableCount}</strong>
-        </article>
-        <article className="stat-card">
-          <span className="stat-card__label">{t.inventory.checkedOut}</span>
-          <strong className="stat-card__value">{checkedOutCount}</strong>
-        </article>
-        <article className="stat-card">
-          <span className="stat-card__label">{t.inventory.maintenance}</span>
-          <strong className="stat-card__value">{maintenanceCount}</strong>
-        </article>
-      </section>
-
-      <section className="inventory-stack">
+      <section className="inventory-stack inventory-board">
+        <div className="inventory-tabs" aria-label={t.inventory.statusFilterLabel}>
+          {(
+            [
+              ['all', mobile ? t.common.allShort : t.inventory.allAssets, equipments.length],
+              ['Available', t.inventory.available, availableCount],
+              ['CheckedOut', t.inventory.checkedOut, checkedOutCount],
+              ['Maintenance', t.inventory.maintenance, maintenanceCount],
+            ] as const
+          ).map(([key, label, count]) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={statusFilter === key}
+              onClick={() =>
+                setMergedSearchParams(setSearchParams, {
+                  status: key === 'all' ? null : key,
+                  warning: null,
+                })
+              }
+            >
+              {label}
+              <b>{count}</b>
+            </button>
+          ))}
+          {isAdmin && !mobile && overdueButton}
+        </div>
         <FilterPanel
           filteredCount={filteredEquipments.length}
+          active={showSummary}
+          panelLabel={mobile ? t.common.filtersAndSort : undefined}
+          filterCount={Number(categoryFilter !== 'all') + Number(warningFilter !== 'all')}
           layout="inventory"
           onReset={resetFilters}
           onSearchChange={(value) =>
@@ -600,28 +689,7 @@ function EquipmentListPage() {
             />
           }
         >
-          <div className="form-field">
-            <label className="visually-hidden" htmlFor="inventory-status-filter">
-              {t.inventory.statusFilterLabel}
-            </label>
-            <select
-              id="inventory-status-filter"
-              value={statusFilter}
-              onChange={(event) =>
-                setMergedSearchParams(setSearchParams, {
-                  status: event.target.value === 'all' ? null : event.target.value,
-                  warning: event.target.value === 'CheckedOut' ? searchParams.get('warning') : null,
-                })
-              }
-            >
-              <option value="all">{t.inventory.allStatuses}</option>
-              <option value="Available">{t.inventory.available}</option>
-              <option value="CheckedOut">{t.inventory.checkedOut}</option>
-              <option value="Maintenance">{t.inventory.maintenance}</option>
-            </select>
-          </div>
-
-          {statusFilter === 'CheckedOut' && (
+          {isAdmin && statusFilter === 'CheckedOut' && (
             <WarningFilterSelect
               id="inventory-warning-filter"
               value={warningFilter}
@@ -632,9 +700,7 @@ function EquipmentListPage() {
           )}
 
           <div className="form-field">
-            <label className="visually-hidden" htmlFor="inventory-category-filter">
-              {t.inventory.categoryFilterLabel}
-            </label>
+            <label htmlFor="inventory-category-filter">{t.inventory.categoryFilterLabel}</label>
             <select
               id="inventory-category-filter"
               value={categoryFilter}
@@ -652,6 +718,61 @@ function EquipmentListPage() {
               ))}
             </select>
           </div>
+          {mobile && (
+            <div className="form-field inventory-sort">
+              <label htmlFor="inventory-sort">{t.common.sortBy}</label>
+              <select
+                id="inventory-sort"
+                value={sortField}
+                onChange={({ target: { value } }) =>
+                  setMergedSearchParams(setSearchParams, {
+                    sort: value,
+                    dir: 'asc',
+                    date: value === 'recorded' ? 'recorded' : null,
+                  })
+                }
+              >
+                <option value="asset">{t.common.asset}</option>
+                <option value="assignee">{t.common.user}</option>
+                <option value="serial">{t.inventory.serial}</option>
+                <option value="status">{t.common.status}</option>
+                <option value="due">{t.details.dueAt}</option>
+                <option value="recorded">{t.inventory.recordedAt}</option>
+              </select>
+              <div className="sort-direction" role="group" aria-label={t.common.sortBy}>
+                {(['asc', 'desc'] as const).map((dir) => (
+                  <button
+                    type="button"
+                    key={dir}
+                    aria-pressed={sortDirection === dir}
+                    title={dir === 'asc' ? t.common.ascending : t.common.descending}
+                    aria-label={dir === 'asc' ? t.common.ascending : t.common.descending}
+                    onClick={() => setMergedSearchParams(setSearchParams, { sort: sortField, dir })}
+                  >
+                    <svg
+                      width="19"
+                      height="19"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d={
+                          dir === 'asc'
+                            ? 'M6 20V4m-4 4 4-4 4 4M13 6h2m-2 6h5m-5 6h8'
+                            : 'M6 4v16m-4-4 4 4 4-4M13 6h8m-8 6h5m-5 6h2'
+                        }
+                      />
+                    </svg>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </FilterPanel>
 
         {equipments.length === 0 ? (
@@ -671,16 +792,53 @@ function EquipmentListPage() {
             }`}
           >
             <div className="data-list__header">
-              <span className="data-list__heading">{renderSortableHeading('asset', t.common.asset)}</span>
-              <span className="data-list__heading">{renderSortableHeading('assignee', t.inventory.assignee)}</span>
-              <span className="data-list__heading">{renderSortableHeading('serial', t.inventory.serial)}</span>
-              <span className="data-list__heading">{renderSortableHeading('status', t.common.status)}</span>
-              <span className="data-list__heading">{renderSortableHeading('recorded', t.inventory.recordedAt)}</span>
-              {isAdmin && (
-                <span className="data-list__heading data-list__heading--actions">
-                  {t.common.actions}
-                </span>
-              )}
+              <span className="data-list__heading">
+                {renderSortableHeading('asset', t.common.asset)}
+              </span>
+              <span className="data-list__heading">
+                {renderSortableHeading('serial', t.inventory.serial)}
+              </span>
+              <span className="data-list__heading">
+                {renderSortableHeading('status', t.common.status)}
+              </span>
+              <span className="data-list__heading">
+                {renderSortableHeading('assignee', t.inventory.checkedOutBy)}
+              </span>
+              <span className="data-list__heading date-heading">
+                {renderSortableHeading(
+                  recorded ? 'recorded' : 'due',
+                  recorded ? t.inventory.recordedAt : t.inventory.dueDate,
+                )}
+                <button
+                  className="date-flip"
+                  type="button"
+                  aria-label={recorded ? t.details.dueAt : t.inventory.recordedAt}
+                  title={recorded ? t.details.dueAt : t.inventory.recordedAt}
+                  onClick={() =>
+                    setMergedSearchParams(setSearchParams, {
+                      date: recorded ? null : 'recorded',
+                      sort: ['recorded', 'due'].includes(sortField)
+                        ? recorded
+                          ? 'due'
+                          : 'recorded'
+                        : searchParams.get('sort'),
+                    })
+                  }
+                >
+                  <svg
+                    width="15"
+                    height="15"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    aria-hidden="true"
+                  >
+                    <path d="M3 7h17l-4-4M21 17H4l4 4" />
+                  </svg>
+                </button>
+              </span>
+              {isAdmin && <span className="visually-hidden">{t.common.actions}</span>}
             </div>
 
             <div className="data-list__body">
@@ -689,16 +847,17 @@ function EquipmentListPage() {
                 const isEditing = editingEquipmentId === equipment.id
 
                 return (
-                  <Fragment key={equipment.id}>
-                    <EquipmentListRow
-                      actions={isAdmin ? renderEquipmentActions(equipment) : null}
-                      equipment={equipment}
-                      isEditing={isEditing}
-                      statusContext={statusContext}
-                      warning={getVisibleWarning(equipment)}
-                    />
-                    {isEditing && renderEquipmentCard(equipment)}
-                  </Fragment>
+                  <EquipmentListRow
+                    key={equipment.id}
+                    actions={isAdmin ? renderEquipmentActions(equipment) : null}
+                    equipment={equipment}
+                    isEditing={isEditing}
+                    statusContext={statusContext}
+                    recorded={recorded}
+                    now={now}
+                    dueAt={canSeeCheckoutDetails(equipment) ? equipment.activeCheckoutDueAt : null}
+                    warning={getVisibleWarning(equipment)}
+                  />
                 )
               })}
             </div>
@@ -707,6 +866,16 @@ function EquipmentListPage() {
           <div className="equipment-list">{filteredEquipments.map(renderEquipmentCard)}</div>
         )}
       </section>
+      <p className="page-hero__meta">
+        {newestEquipment ? (
+          <>
+            {t.inventory.latestRecorded}: {newestEquipment.name}{' '}
+            <DateTimeValue value={newestEquipment.createdAt} />
+          </>
+        ) : (
+          t.inventory.noRecorded
+        )}
+      </p>
     </div>
   )
 }

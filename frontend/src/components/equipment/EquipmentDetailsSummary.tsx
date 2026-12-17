@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom'
 import { useLanguage } from '../../context/LanguageContext'
+import { usePanelState } from '../../hooks/usePanelState'
 import type { EquipmentDetails } from '../../types/equipment'
-import { formatDateTime } from '../../utils/dates'
+import { DateTimeValue } from '../shared/DateTimeValue'
 import type { CheckoutWarning } from '../../utils/checkoutDeadlines'
 
 interface EquipmentDetailsSummaryProps {
@@ -25,10 +26,11 @@ export function EquipmentDetailsSummary({
   isAdminUser,
   lastMovementAt,
 }: EquipmentDetailsSummaryProps) {
-  const { language, t } = useLanguage()
+  const { t, path } = useLanguage()
+  const panelState = usePanelState()
 
   return (
-    <div className="details-identity__props">
+    <div className="details-identity__props asset-facts">
       <dl className="details-props__list">
         <div>
           <dt>{t.details.activeUserLabel}</dt>
@@ -36,7 +38,11 @@ export function EquipmentDetailsSummary({
             {!activeCheckoutUserName ? (
               t.details.unassigned
             ) : isAdminUser && activeCheckoutUserId ? (
-              <Link to={`/users/${activeCheckoutUserId}`} className="context-link">
+              <Link
+                to={path(`/users/${activeCheckoutUserId}`)}
+                state={panelState}
+                className="context-link"
+              >
                 <strong>{activeCheckoutUserName}</strong>
               </Link>
             ) : (
@@ -45,6 +51,17 @@ export function EquipmentDetailsSummary({
           </dd>
         </div>
 
+        <div>
+          <dt>{t.details.category}</dt>
+          <dd>{equipment.category}</dd>
+        </div>
+
+        <div>
+          <dt>{t.details.serial}</dt>
+          <dd>{equipment.serialNumber}</dd>
+        </div>
+      </dl>
+      <dl className="details-props__list">
         {canSeeActiveCheckoutDetails && activeCheckoutDueAt && (
           <div>
             <dt>
@@ -63,30 +80,22 @@ export function EquipmentDetailsSummary({
                     : undefined
               }
             >
-              {formatDateTime(activeCheckoutDueAt, language)}
+              <DateTimeValue value={activeCheckoutDueAt} />
             </dd>
           </div>
         )}
 
         <div>
-          <dt>{t.details.category}</dt>
-          <dd>{equipment.category}</dd>
-        </div>
-
-        <div>
-          <dt>{t.details.serial}</dt>
-          <dd>{equipment.serialNumber}</dd>
-        </div>
-
-        <div>
           <dt>{t.details.recorded}</dt>
-          <dd>{formatDateTime(equipment.createdAt, language)}</dd>
+          <dd>
+            <DateTimeValue value={equipment.createdAt} />
+          </dd>
         </div>
 
         <div>
           <dt>{t.details.lastEvent}</dt>
           <dd>
-            {lastMovementAt ? formatDateTime(lastMovementAt, language) : t.details.noHistoryNote}
+            {lastMovementAt ? <DateTimeValue value={lastMovementAt} /> : t.details.noHistoryNote}
           </dd>
         </div>
 

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useUnsavedChanges } from '../../hooks/useUnsavedChanges'
 import type { ChangeEvent, Dispatch, FormEvent, SetStateAction } from 'react'
 import { useLanguage } from '../../context/LanguageContext'
 import { ALLOWED_IMAGE_TYPES, type EquipmentFormState } from '../../hooks/useEquipmentForm'
@@ -41,13 +42,24 @@ export function EquipmentForm({
   title,
 }: EquipmentFormProps) {
   const { t } = useLanguage()
+  const [initial] = useState(form)
+  const changed =
+    form.name !== initial.name ||
+    form.category !== initial.category ||
+    form.description !== initial.description ||
+    form.serialNumber !== initial.serialNumber ||
+    form.imagePreviewUrl !== initial.imagePreviewUrl
+  const confirmDiscard = useUnsavedChanges(changed)
+  const cancel = () => {
+    if (onCancel) confirmDiscard(onCancel)
+  }
   const formRef = useRef<HTMLFormElement | null>(null)
   const formEndRef = useRef<HTMLDivElement | null>(null)
   const scrollToFormEnd = useCallback(() => {
     const form = formRef.current
     const formEnd = formEndRef.current
 
-    if (!form || !formEnd) {
+    if (!form || !formEnd || form.closest('dialog')) {
       return
     }
 
@@ -83,7 +95,7 @@ export function EquipmentForm({
             <button
               type="button"
               className="button-secondary button-icon"
-              onClick={onCancel}
+              onClick={cancel}
               disabled={isSubmitting}
               title={t.common.close}
               aria-label={t.common.close}
@@ -102,9 +114,7 @@ export function EquipmentForm({
               id={`${idPrefix}-name`}
               type="text"
               value={form.name}
-              onChange={(event) =>
-                setForm((prev) => ({ ...prev, name: event.target.value }))
-              }
+              onChange={(event) => setForm((prev) => ({ ...prev, name: event.target.value }))}
               placeholder={idPrefix === 'create' ? t.inventory.createNamePlaceholder : undefined}
               required
             />
@@ -134,9 +144,7 @@ export function EquipmentForm({
             id={`${idPrefix}-serial`}
             type="text"
             value={form.serialNumber}
-            onChange={(event) =>
-              setForm((prev) => ({ ...prev, serialNumber: event.target.value }))
-            }
+            onChange={(event) => setForm((prev) => ({ ...prev, serialNumber: event.target.value }))}
             placeholder={idPrefix === 'create' ? t.inventory.createSerialPlaceholder : undefined}
             required
           />
@@ -147,13 +155,9 @@ export function EquipmentForm({
           <textarea
             id={`${idPrefix}-description`}
             value={form.description}
-            onChange={(event) =>
-              setForm((prev) => ({ ...prev, description: event.target.value }))
-            }
+            onChange={(event) => setForm((prev) => ({ ...prev, description: event.target.value }))}
             placeholder={
-              idPrefix === 'create'
-                ? t.inventory.createDescriptionPlaceholder
-                : undefined
+              idPrefix === 'create' ? t.inventory.createDescriptionPlaceholder : undefined
             }
             rows={5}
           />
@@ -167,7 +171,7 @@ export function EquipmentForm({
             <button
               type="button"
               className="button-secondary button-form"
-              onClick={onCancel}
+              onClick={cancel}
               disabled={isSubmitting}
             >
               {t.inventory.cancel}
@@ -202,7 +206,11 @@ export function EquipmentForm({
               {form.imagePreviewUrl ? t.inventory.imageReplace : t.inventory.imageSelect}
             </label>
             {form.imagePreviewUrl && (
-              <button type="button" className="button-secondary button-form" onClick={onRemoveImage}>
+              <button
+                type="button"
+                className="button-secondary button-form"
+                onClick={onRemoveImage}
+              >
                 {t.inventory.imageRemove}
               </button>
             )}

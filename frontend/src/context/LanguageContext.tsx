@@ -1,22 +1,15 @@
-﻿import {
-  createContext,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from 'react'
+﻿import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { copy } from '../locales/copy'
+import { languageStorageKey, localizedPath, storedLanguage } from '../utils/languagePath'
 
 export type Language = 'hu' | 'en'
-
-const STORAGE_KEY = 'asset-management-language'
 
 type Copy = (typeof copy)[Language]
 
 interface LanguageContextValue {
   language: Language
   setLanguage: (language: Language) => void
+  path: (path: string) => string
   t: Copy
 }
 
@@ -24,18 +17,21 @@ const LanguageContext = createContext<LanguageContextValue | undefined>(undefine
 
 interface LanguageProviderProps {
   children: ReactNode
+  routeLanguage?: Language
+  onLanguageChange?: (language: Language) => void
 }
 
-function getInitialLanguage(): Language {
-  const stored = localStorage.getItem(STORAGE_KEY)
-  return stored === 'hu' ? 'hu' : 'en'
-}
-
-export function LanguageProvider({ children }: LanguageProviderProps) {
-  const [language, setLanguage] = useState<Language>(getInitialLanguage)
+export function LanguageProvider({
+  children,
+  routeLanguage,
+  onLanguageChange,
+}: LanguageProviderProps) {
+  const [localLanguage, setLocalLanguage] = useState(storedLanguage)
+  const language = routeLanguage ?? localLanguage
+  const setLanguage = onLanguageChange ?? setLocalLanguage
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, language)
+    localStorage.setItem(languageStorageKey, language)
     document.documentElement.lang = language
   }, [language])
 
@@ -43,14 +39,13 @@ export function LanguageProvider({ children }: LanguageProviderProps) {
     () => ({
       language,
       setLanguage,
+      path: (path: string) => localizedPath(path, language),
       t: copy[language],
     }),
-    [language],
+    [language, setLanguage],
   )
 
-  return (
-    <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>
-  )
+  return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>
 }
 
 export function useLanguage() {

@@ -1,10 +1,14 @@
+import { FeedbackMessage } from '../shared/FeedbackMessage'
 import type { ReactNode } from 'react'
+import { DetailHint } from '../shared/DetailHint'
 import { Link } from 'react-router-dom'
 import { useLanguage } from '../../context/LanguageContext'
+import { usePanelState } from '../../hooks/usePanelState'
 import type { CheckoutHistoryItem } from '../../types/equipment'
 import { isCheckoutDueSoon, isCheckoutOverdue } from '../../utils/checkoutDeadlines'
-import { formatDateTime } from '../../utils/dates'
-import { Icon } from '../shared/Icon'
+import { DateTimeValue } from '../shared/DateTimeValue'
+import { AssignmentNote } from '../shared/AssignmentNote'
+import { assignmentIcons } from '../shared/assignmentIcons'
 
 interface EquipmentCheckoutHistoryProps {
   checkouts: CheckoutHistoryItem[]
@@ -37,60 +41,20 @@ function getDueTone(state: EntryState): DateTone | undefined {
   return state === 'due-soon' ? 'warn' : undefined
 }
 
-function icon(children: ReactNode) {
-  return (
-    <svg
-      viewBox="0 0 16 16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      {children}
-    </svg>
-  )
-}
-
-const outIcon = icon(
-  <>
-    <path d="M5 11 11 5" />
-    <path d="M6 5h5v5" />
-  </>,
-)
-
-const dueIcon = icon(
-  <>
-    <rect x="2.5" y="3.5" width="11" height="10" rx="1.5" />
-    <path d="M2.5 6.5h11" />
-    <path d="M5.5 2v3M10.5 2v3" />
-  </>,
-)
-
-const returnedIcon = icon(
-  <>
-    <path d="M11 5 5 11" />
-    <path d="M10 11H5V6" />
-  </>,
-)
-
 interface TimelineDateProps {
   icon: ReactNode
   label: string
   tone?: DateTone
-  value: string
+  dateTime: string
 }
 
-function TimelineDate({ icon, label, tone, value }: TimelineDateProps) {
+function TimelineDate({ icon, label, tone, dateTime }: TimelineDateProps) {
   return (
-    <span
-      className={`details-timeline__date${tone ? ` details-timeline__date--${tone}` : ''}`}
-      title={label}
-    >
-      {icon}
-      <span className="visually-hidden">{label}</span>
-      {value}
+    <span className={`details-timeline__date${tone ? ` details-timeline__date--${tone}` : ''}`}>
+      <DetailHint className="details-timeline__icon" label={label}>
+        {icon}
+      </DetailHint>
+      <DateTimeValue value={dateTime} />
     </span>
   )
 }
@@ -102,7 +66,8 @@ export function EquipmentCheckoutHistory({
   showUser = true,
   title,
 }: EquipmentCheckoutHistoryProps) {
-  const { language, t } = useLanguage()
+  const { t, path } = useLanguage()
+  const panelState = usePanelState()
   const stateLabels: Record<EntryState, string> = {
     overdue: t.checkouts.overdueBadge,
     'due-soon': t.checkouts.dueSoonBadge,
@@ -115,10 +80,11 @@ export function EquipmentCheckoutHistory({
     <section className="section-card details-history">
       <h2 className="section-heading__title details-history__title">
         {title ?? t.details.historyTitle}
+        {checkouts.length > 0 && <span>{checkouts.length}</span>}
       </h2>
 
       {errorMessage ? (
-        <p className="form-error">{errorMessage}</p>
+        <FeedbackMessage persistent type="error" message={errorMessage} />
       ) : checkouts.length === 0 ? (
         <ol className="details-timeline">
           <li className="details-timeline__item details-timeline__item--empty">
@@ -129,10 +95,11 @@ export function EquipmentCheckoutHistory({
           </li>
         </ol>
       ) : (
-        <ol className="details-timeline">
+        <ol
+          className={showUser ? 'details-timeline' : 'details-timeline details-timeline--personal'}
+        >
           {checkouts.map((checkout) => {
             const state = getEntryState(checkout)
-
             return (
               <li
                 key={checkout.id}
@@ -140,42 +107,51 @@ export function EquipmentCheckoutHistory({
               >
                 <div className="details-timeline__head">
                   {showUser && (
-                    <Link to={`/users/${checkout.userId}`} className="context-link">
+                    <Link
+                      to={path(`/users/${checkout.userId}`)}
+                      state={panelState}
+                      className="context-link"
+                    >
                       <strong>{checkout.userName}</strong>
                     </Link>
                   )}
                   <span className={`details-timeline__tag details-timeline__tag--${state}`}>
+                    <svg
+                      viewBox="0 0 16 16"
+                      aria-hidden="true"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                    >
+                      <circle cx="8" cy="8" r="6.25" />
+                      <path d={checkout.returnedAt ? 'M5 8l2 2 4-4' : 'M8 4v4l2.5 1.5'} />
+                    </svg>
                     {stateLabels[state]}
                   </span>
                 </div>
 
                 <p className="details-timeline__dates">
                   <TimelineDate
-                    icon={outIcon}
+                    icon={assignmentIcons.checkedOutAt}
                     label={t.details.outLabel}
-                    value={formatDateTime(checkout.checkedOutAt, language)}
+                    dateTime={checkout.checkedOutAt}
                   />
                   <TimelineDate
-                    icon={dueIcon}
+                    icon={assignmentIcons.dueAt}
                     label={t.details.dueAt}
                     tone={getDueTone(state)}
-                    value={formatDateTime(checkout.dueAt, language)}
+                    dateTime={checkout.dueAt}
                   />
                   {checkout.returnedAt && (
                     <TimelineDate
-                      icon={returnedIcon}
+                      icon={assignmentIcons.returnedAt}
                       label={t.details.closed}
-                      value={formatDateTime(checkout.returnedAt, language)}
+                      dateTime={checkout.returnedAt}
                     />
                   )}
                 </p>
 
-                {checkout.note && (
-                  <p className="details-timeline__note">
-                    <Icon kind="note" />
-                    <span>{checkout.note}</span>
-                  </p>
-                )}
+                {checkout.note && <AssignmentNote text={checkout.note} />}
               </li>
             )
           })}

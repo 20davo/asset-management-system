@@ -1,7 +1,8 @@
 import { useState } from 'react'
+import { useUnsavedChanges } from '../hooks/useUnsavedChanges'
 import { Link, useNavigate } from 'react-router-dom'
 import { register } from '../api/authApi'
-import authRegistrationImage from '../assets/auth-registration.webp'
+import { AuthIllustration } from '../components/shared/AuthIllustration'
 import { FeedbackMessage } from '../components/shared/FeedbackMessage'
 import { DEMO_MODE } from '../config/featureFlags'
 import { useLanguage } from '../context/LanguageContext'
@@ -14,7 +15,7 @@ function isValidEmail(email: string) {
 
 function RegisterPage() {
   const navigate = useNavigate()
-  const { language, t } = useLanguage()
+  const { language, t, path } = useLanguage()
 
   const [formData, setFormData] = useState({
     name: '',
@@ -26,6 +27,9 @@ function RegisterPage() {
   const [successMessage, setSuccessMessage] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isPasswordVisible, setIsPasswordVisible] = useState(false)
+  useUnsavedChanges(
+    !successMessage && Boolean(formData.name || formData.email || formData.password),
+  )
 
   function handleChange(event: React.ChangeEvent<HTMLInputElement>) {
     const { name, value } = event.target
@@ -57,7 +61,7 @@ function RegisterPage() {
       setSuccessMessage(getApiMessage(response.code, language) ?? response.message)
 
       setTimeout(() => {
-        navigate('/login')
+        navigate(path('/login'))
       }, 1000)
     } catch (error: unknown) {
       setErrorMessage(getApiErrorMessage(error, t.auth.registerError, language))
@@ -73,13 +77,7 @@ function RegisterPage() {
           <h1 className="page-title">{t.auth.registerHeroTitle}</h1>
           <p className="page-subtitle">{t.auth.registerHeroText}</p>
         </div>
-        <img
-          src={authRegistrationImage}
-          alt=""
-          width={766}
-          height={525}
-          className="auth-aside__image auth-aside__image--wide"
-        />
+        <AuthIllustration register />
       </section>
 
       <section className="auth-page">
@@ -88,7 +86,9 @@ function RegisterPage() {
           <p className="section-heading__text">{t.auth.registerText}</p>
         </div>
 
-        {DEMO_MODE && <p className="form-info">{t.auth.demoRegisterNote}</p>}
+        {DEMO_MODE && (
+          <FeedbackMessage type="info" title={t.auth.demoTitle} message={t.auth.demoRegisterNote} />
+        )}
 
         <form className="auth-form" onSubmit={handleSubmit}>
           <div className="form-field">
@@ -137,9 +137,7 @@ function RegisterPage() {
                 type="button"
                 className="password-input__toggle"
                 onClick={() => setIsPasswordVisible((prev) => !prev)}
-                aria-label={
-                  isPasswordVisible ? t.auth.hidePassword : t.auth.showPassword
-                }
+                aria-label={isPasswordVisible ? t.auth.hidePassword : t.auth.showPassword}
                 title={isPasswordVisible ? t.auth.hidePassword : t.auth.showPassword}
               >
                 {isPasswordVisible ? (
@@ -199,20 +197,28 @@ function RegisterPage() {
             </div>
           </div>
 
-          {errorMessage && <FeedbackMessage type="error" message={errorMessage} />}
-          {successMessage && <FeedbackMessage type="success" message={successMessage} />}
+          {errorMessage && (
+            <FeedbackMessage
+              type="error"
+              message={errorMessage}
+              onDismiss={() => setErrorMessage('')}
+            />
+          )}
+          {successMessage && (
+            <FeedbackMessage
+              type="success"
+              message={successMessage}
+              onDismiss={() => setSuccessMessage('')}
+            />
+          )}
 
-          <button
-            type="submit"
-            className="form-submit form-submit--full"
-            disabled={isSubmitting}
-          >
+          <button type="submit" className="form-submit form-submit--full" disabled={isSubmitting}>
             {isSubmitting ? t.auth.registerSubmitting : t.auth.registerSubmit}
           </button>
         </form>
 
         <p className="auth-page__footer">
-          {t.auth.hasAccount} <Link to="/login">{t.auth.loginHere}</Link>
+          {t.auth.hasAccount} <Link to={path('/login')}>{t.auth.loginHere}</Link>
         </p>
       </section>
     </div>

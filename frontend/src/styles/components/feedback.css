@@ -1,41 +1,70 @@
-.form-error,
-.form-success,
+.feedback {
+  position: relative;
+  padding: 12px 43px 12px 41px;
+  margin: 0;
+  border: 1px solid color-mix(in srgb, currentColor 21%, var(--border));
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.feedback strong {
+  display: block;
+  margin-bottom: 2px;
+  font-weight: 650;
+}
+
+.feedback-icon {
+  position: absolute;
+  top: 12px;
+  left: 13px;
+  width: 19px;
+  height: 19px;
+}
+
+.feedback .feedback-close {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  display: grid;
+  place-items: center;
+  border-radius: 5px;
+  padding: 0;
+  width: 32px;
+  height: 32px;
+  min-height: 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.feedback .feedback-close:hover { background: color-mix(in srgb, currentColor 9%, transparent); }
+.feedback-close svg { width: 18px; height: 18px; }
+.app > .feedback { margin-bottom: 16px; }
+.form-error { background: var(--error-soft); color: var(--error-text); }
+.form-success { background: var(--success-soft); color: var(--success-text); }
 .form-info {
-  padding: 14px 16px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--tint) 62%, var(--surface-solid));
+  color: var(--text-secondary);
+  border-color: color-mix(in srgb, var(--accent) 18%, var(--surface-solid));
 }
 
-.form-error {
-  background: color-mix(in srgb, var(--error-soft) 78%, rgba(var(--background-rgb), 0.92));
-  border-color: color-mix(in srgb, var(--error-text) 28%, transparent);
-  color: var(--error-text);
-}
-
-.form-success {
-  background: color-mix(in srgb, var(--success-soft) 78%, rgba(var(--background-rgb), 0.92));
-  border-color: color-mix(in srgb, var(--success-text) 24%, transparent);
-  color: var(--success-text);
-}
-
-.form-info {
-  background: color-mix(in srgb, var(--warning-soft) 78%, rgba(var(--background-rgb), 0.92));
-  border-color: color-mix(in srgb, var(--warning-text) 24%, transparent);
-  color: var(--warning-text);
-}
+.form-info :is(strong, .feedback-icon) { color: var(--accent); }
 
 .floating-feedback {
   position: fixed;
-  top: 18px;
+  top: 82px;
   left: 50%;
   z-index: 50;
-  width: min(calc(100vw - 32px), 720px);
+  width: min(calc(100vw - 32px), 460px);
   transform: translateX(-50%);
   animation: floatingFeedbackIn 0.18s ease-out;
 }
 
-.floating-feedback .form-error,
-.floating-feedback .form-success {
+.floating-feedback .feedback {
   box-shadow: var(--shadow-md);
   backdrop-filter: blur(18px);
 }

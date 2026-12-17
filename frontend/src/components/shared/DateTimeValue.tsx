@@ -1,13 +1,35 @@
 import { useLanguage } from '../../context/LanguageContext'
-import { formatDate, formatTime } from '../../utils/dates'
+import { formatDate, formatDateTime, formatTime } from '../../utils/dates'
+import { DetailHint } from './DetailHint'
+import { assignmentIcons } from './assignmentIcons'
 
-export function DateTimeValue({ value }: { value: string }) {
-  const { language } = useLanguage()
+interface DateTimeValueProps {
+  value: string
+  event?: keyof typeof assignmentIcons
+}
 
+export function DateTimeValue({ value, event }: DateTimeValueProps) {
+  const { language, t } = useLanguage()
+
+  const date = formatDate(value, language)
+  const time = formatTime(value, language)
+  if (!time) return <>{date}</>
+
+  const dateTime = formatDateTime(value, language)
+  const label = event ? t.checkouts[event] : null
   return (
-    <>
-      <span className="data-list__date">{formatDate(value, language)}</span>
-      <span className="data-list__time">{formatTime(value, language)}</span>
-    </>
+    <DetailHint
+      className="asset-date"
+      label={label ? `${label}, ${dateTime}` : dateTime}
+      text={
+        <>
+          {label && <span className="assignment-event">{label} · </span>}
+          {time}
+        </>
+      }
+    >
+      {event && <span className="assignment-event">{assignmentIcons[event]}</span>}
+      <time dateTime={value}>{date}</time>
+    </DetailHint>
   )
 }

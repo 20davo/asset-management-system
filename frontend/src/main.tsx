@@ -1,19 +1,19 @@
+import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'
 import './index.css'
 import { AuthProvider } from './context/AuthContext'
 import { AppearanceProvider } from './context/AppearanceContext'
-import { LanguageProvider } from './context/LanguageContext'
+
+const router = createBrowserRouter([{ path: '*', element: <App /> }])
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <AppearanceProvider>
-      <LanguageProvider>
-        <AuthProvider>
-          <App />
-        </AuthProvider>
-      </LanguageProvider>
+      <AuthProvider>
+        <RouterProvider router={router} />
+      </AuthProvider>
     </AppearanceProvider>
   </React.StrictMode>,
 )

@@ -1,3 +1,4 @@
+import { FeedbackMessage } from './FeedbackMessage'
 import { useSyncExternalStore } from 'react'
 import { getConnectionStatus, subscribeToConnectionStatus } from '../../api/connectionStatus'
 import { useLanguage } from '../../context/LanguageContext'
@@ -11,12 +12,9 @@ export function ConnectionNotice() {
   }
 
   return (
-    <p
-      className={status === 'waking' ? 'form-info' : 'form-error'}
-      role="status"
-      aria-live="polite"
-    >
-      {status === 'waking' ? t.common.serverWaking : t.common.serverUnreachable}
-    </p>
+    <FeedbackMessage
+      type={status === 'waking' ? 'info' : 'error'}
+      message={status === 'waking' ? t.common.serverWaking : t.common.serverUnreachable}
+    />
   )
 }

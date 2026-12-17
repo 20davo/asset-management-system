@@ -1,26 +1,7 @@
-type IconKind =
-  | 'details'
-  | 'edit'
-  | 'maintenance'
-  | 'available'
-  | 'delete'
-  | 'close'
-  | 'note'
+type IconKind = 'details' | 'edit' | 'maintenance' | 'available' | 'delete' | 'close'
 
 export function Icon({ kind }: { kind: IconKind }) {
   switch (kind) {
-    case 'note':
-      return (
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path
-            d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H11l-4.5 4v-4h-1A1.5 1.5 0 0 1 4 14.5Z"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinejoin="round"
-          />
-        </svg>
-      )
     case 'details':
       return (
         <svg viewBox="0 0 24 24" aria-hidden="true">

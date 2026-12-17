@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { Identity } from '../components/shared/Identity'
+import { useUnsavedChanges } from '../hooks/useUnsavedChanges'
 import { changePassword } from '../api/authApi'
 import { FeedbackMessage } from '../components/shared/FeedbackMessage'
 import { useAuth } from '../context/AuthContext'
@@ -16,6 +18,7 @@ function ProfilePage() {
   const [errorMessage, setErrorMessage] = useState('')
   const [successMessage, setSuccessMessage] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+  useUnsavedChanges(Boolean(currentPassword || newPassword || confirmNewPassword))
 
   if (!user) {
     return null
@@ -56,7 +59,7 @@ function ProfilePage() {
   }
 
   return (
-    <div className="page-shell">
+    <div className="page-shell profile-page">
       <section className="page-hero">
         <div className="page-hero__content">
           <h1 className="page-title">{t.profile.pageTitle}</h1>
@@ -64,6 +67,7 @@ function ProfilePage() {
       </section>
 
       <section className="details-layout">
+        <Identity name={user.name} email={user.email} role={getRoleLabel(user.role, language)} />
         <article className="section-card">
           <div className="section-heading section-heading--tight">
             <h2 className="section-heading__title">{t.profile.securityTitle}</h2>
@@ -113,8 +117,20 @@ function ProfilePage() {
               </div>
             </div>
 
-            {errorMessage && <FeedbackMessage type="error" message={errorMessage} />}
-            {successMessage && <FeedbackMessage type="success" message={successMessage} />}
+            {errorMessage && (
+              <FeedbackMessage
+                type="error"
+                message={errorMessage}
+                onDismiss={() => setErrorMessage('')}
+              />
+            )}
+            {successMessage && (
+              <FeedbackMessage
+                type="success"
+                message={successMessage}
+                onDismiss={() => setSuccessMessage('')}
+              />
+            )}
 
             <div className="form-actions">
               <button type="submit" className="form-submit" disabled={isSubmitting}>
@@ -123,27 +139,6 @@ function ProfilePage() {
             </div>
           </form>
         </article>
-
-        <aside className="section-card section-card--compact">
-          <div className="section-heading section-heading--tight">
-            <h2 className="section-heading__title">{t.profile.accountTitle}</h2>
-          </div>
-
-          <dl className="details-props__list">
-            <div>
-              <dt>{t.profile.nameLabel}</dt>
-              <dd>{user.name}</dd>
-            </div>
-            <div>
-              <dt>{t.profile.emailLabel}</dt>
-              <dd>{user.email}</dd>
-            </div>
-            <div>
-              <dt>{t.profile.roleLabel}</dt>
-              <dd>{getRoleLabel(user.role, language)}</dd>
-            </div>
-          </dl>
-        </aside>
       </section>
     </div>
   )

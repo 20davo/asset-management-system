@@ -16,5 +16,10 @@
 @import './styles/components/details.css';
 @import './styles/components/pages.css';
 
-/* Must stay last: breakpoint overrides. */
+/* Responsive layout and workspace styles. */
 @import './styles/responsive.css';
+@import './styles/workspace.css';
+
+@import './styles/compact.css';
+@import './styles/filters.css';
+@import './styles/accounts.css';

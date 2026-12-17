@@ -1,11 +1,11 @@
+import { Person } from '../components/shared/Person'
 import { useEffect, useMemo, useState } from 'react'
-import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { getAllCheckouts } from '../api/checkoutApi'
 import { getUsers } from '../api/userApi'
 import { FeedbackMessage } from '../components/shared/FeedbackMessage'
 import { FilterPanel } from '../components/shared/FilterPanel'
 import { SortableHeading } from '../components/shared/SortableHeading'
-import { useAuth } from '../context/AuthContext'
 import { useLanguage } from '../context/LanguageContext'
 import type { CheckoutItem } from '../types/checkout'
 import type { ManagedUser } from '../types/user'
@@ -39,8 +39,7 @@ type UserSortField =
   | 'closedCheckouts'
 
 function UsersPage() {
-  const { user } = useAuth()
-  const { language, t } = useLanguage()
+  const { language, t, path } = useLanguage()
   const location = useLocation()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -61,7 +60,14 @@ function UsersPage() {
   const sortField = getEnumSearchParam(
     searchParams,
     'sort',
-    ['name', 'role', 'activeCheckouts', 'overdueCheckouts', 'totalCheckouts', 'closedCheckouts'] as const,
+    [
+      'name',
+      'role',
+      'activeCheckouts',
+      'overdueCheckouts',
+      'totalCheckouts',
+      'closedCheckouts',
+    ] as const,
     'name',
   )
   const sortDirection = getEnumSearchParam(searchParams, 'dir', ['asc', 'desc'] as const, 'asc')
@@ -80,9 +86,7 @@ function UsersPage() {
         setErrorMessage('')
         const [allUsers, allCheckouts] = await Promise.all([getUsers(), getAllCheckouts()])
 
-        const userCards = allUsers.map((candidate) =>
-          buildUserSummary(candidate, allCheckouts),
-        )
+        const userCards = allUsers.map((candidate) => buildUserSummary(candidate, allCheckouts))
 
         setUsers(userCards)
       } catch (error: unknown) {
@@ -150,7 +154,6 @@ function UsersPage() {
   }, [language, roleFilter, searchQuery, sortDirection, sortField, users])
 
   const adminCount = users.filter((candidate) => candidate.role === 'Admin').length
-  const activeCheckouts = users.reduce((sum, candidate) => sum + candidate.activeCheckouts, 0)
   function resetFilters() {
     setMergedSearchParams(setSearchParams, {
       search: null,
@@ -171,16 +174,12 @@ function UsersPage() {
     )
   }
 
-  if (user?.role !== 'Admin') {
-    return <Navigate to="/?reason=forbidden" replace />
-  }
-
   if (isLoading) {
     return <div className="loading-state">{t.users.loading}</div>
   }
 
   if (errorMessage) {
-    return <p className="form-error">{errorMessage}</p>
+    return <FeedbackMessage persistent type="error" message={errorMessage} />
   }
 
   return (
@@ -193,23 +192,36 @@ function UsersPage() {
         </div>
       </section>
 
-      <section className="stats-grid stats-grid--three">
-        <article className="stat-card">
-          <span className="stat-card__label">{t.users.totalUsersLabel}</span>
-          <strong className="stat-card__value">{users.length}</strong>
-        </article>
-        <article className="stat-card">
-          <span className="stat-card__label">{t.users.adminUsersLabel}</span>
-          <strong className="stat-card__value">{adminCount}</strong>
-        </article>
-        <article className="stat-card">
-          <span className="stat-card__label">{t.users.activeTracked}</span>
-          <strong className="stat-card__value">{activeCheckouts}</strong>
-        </article>
-      </section>
-
-      <section className="inventory-stack">
+      <section className="inventory-stack directory">
+        <div className="inventory-tabs" aria-label={t.common.roleFilterLabel}>
+          {(
+            [
+              ['all', t.users.totalUsersLabel, t.common.allShort, users.length],
+              ['Admin', t.users.adminUsersLabel, t.users.adminsShort, adminCount],
+              [
+                'User',
+                getRoleLabel('User', language),
+                t.users.usersShort,
+                users.length - adminCount,
+              ],
+            ] as const
+          ).map(([role, label, shortLabel, count]) => (
+            <button
+              type="button"
+              key={role}
+              aria-pressed={roleFilter === role}
+              onClick={() =>
+                setMergedSearchParams(setSearchParams, { role: role === 'all' ? null : role })
+              }
+            >
+              <span className="tab-long">{label}</span>
+              <span className="tab-short">{shortLabel}</span>
+              <b>{count}</b>
+            </button>
+          ))}
+        </div>
         <FilterPanel
+          active={searchParams.toString() !== ''}
           filteredCount={filteredUsers.length}
           layout="users"
           onReset={resetFilters}
@@ -220,26 +232,7 @@ function UsersPage() {
           searchPlaceholder={t.users.searchPlaceholder}
           searchValue={searchQuery}
           totalCount={users.length}
-        >
-          <div className="form-field">
-            <label className="visually-hidden" htmlFor="users-role-filter">
-              {t.common.roleFilterLabel}
-            </label>
-            <select
-              id="users-role-filter"
-              value={roleFilter}
-              onChange={(event) =>
-                setMergedSearchParams(setSearchParams, {
-                  role: event.target.value === 'all' ? null : event.target.value,
-                })
-              }
-            >
-              <option value="all">{t.common.allRoles}</option>
-              <option value="Admin">{getRoleLabel('Admin', language)}</option>
-              <option value="User">{getRoleLabel('User', language)}</option>
-            </select>
-          </div>
-        </FilterPanel>
+        ></FilterPanel>
 
         {users.length === 0 ? (
           <div className="empty-state">
@@ -254,21 +247,34 @@ function UsersPage() {
         ) : (
           <div className="data-list data-list--users">
             <div className="data-list__header">
-              <span className="data-list__heading">{renderSortableHeading('name', t.common.user)}</span>
-              <span className="data-list__heading">{renderSortableHeading('role', t.profile.roleLabel)}</span>
-              <span className="data-list__heading">{renderSortableHeading('activeCheckouts', t.users.activeCheckoutsLabel)}</span>
-              <span className="data-list__heading">{renderSortableHeading('overdueCheckouts', t.users.overdueCheckoutsLabel)}</span>
-              <span className="data-list__heading">{renderSortableHeading('totalCheckouts', t.users.totalCheckoutsLabel)}</span>
-              <span className="data-list__heading">{renderSortableHeading('closedCheckouts', t.users.closedCheckoutsLabel)}</span>
+              <span className="data-list__heading">
+                {renderSortableHeading('name', t.common.user)}
+              </span>
+              <span className="data-list__heading">
+                {renderSortableHeading('role', t.profile.roleLabel)}
+              </span>
+              <span className="data-list__heading">
+                {renderSortableHeading('activeCheckouts', t.users.activeCheckoutsLabel)}
+              </span>
+              <span className="data-list__heading">
+                {renderSortableHeading('overdueCheckouts', t.users.overdueCheckoutsLabel)}
+              </span>
+              <span className="data-list__heading">
+                {renderSortableHeading('totalCheckouts', t.users.totalCheckoutsLabel)}
+              </span>
+              <span className="data-list__heading">
+                {renderSortableHeading('closedCheckouts', t.users.closedCheckoutsLabel)}
+              </span>
             </div>
 
             <div className="data-list__body">
               {filteredUsers.map((candidate) => (
                 <article key={candidate.id} className="data-list__row">
                   <div className="data-list__cell data-list__cell--primary">
-                    <div className="data-list__context-stack">
+                    <Person name={candidate.name}>
                       <Link
-                        to={`/users/${candidate.id}`}
+                        state={{ list: location.pathname + location.search }}
+                        to={path(`/users/${candidate.id}`)}
                         className="context-link context-link--stack"
                       >
                         <strong className="data-list__context-name context-link__primary">
@@ -276,39 +282,33 @@ function UsersPage() {
                         </strong>
                       </Link>
                       <span className="data-list__context-value">{candidate.email}</span>
-                    </div>
+                    </Person>
                   </div>
 
                   <div className="data-list__cell">
                     <span className="data-list__mobile-label">{t.profile.roleLabel}</span>
-                    <span className="data-list__value">{getRoleLabel(candidate.role, language)}</span>
+                    <span className="data-list__value">
+                      {getRoleLabel(candidate.role, language)}
+                    </span>
                   </div>
 
                   <div className="data-list__cell">
-                    <span className="data-list__mobile-label">
-                      {t.users.activeCheckoutsLabel}
-                    </span>
+                    <span className="data-list__mobile-label">{t.users.activeCheckoutsLabel}</span>
                     <span className="data-list__value">{candidate.activeCheckouts}</span>
                   </div>
 
                   <div className="data-list__cell">
-                    <span className="data-list__mobile-label">
-                      {t.users.overdueCheckoutsLabel}
-                    </span>
+                    <span className="data-list__mobile-label">{t.users.overdueCheckoutsLabel}</span>
                     <span className="data-list__value">{candidate.overdueCheckouts}</span>
                   </div>
 
                   <div className="data-list__cell">
-                    <span className="data-list__mobile-label">
-                      {t.users.totalCheckoutsLabel}
-                    </span>
+                    <span className="data-list__mobile-label">{t.users.totalCheckoutsLabel}</span>
                     <span className="data-list__value">{candidate.totalCheckouts}</span>
                   </div>
 
                   <div className="data-list__cell">
-                    <span className="data-list__mobile-label">
-                      {t.users.closedCheckoutsLabel}
-                    </span>
+                    <span className="data-list__mobile-label">{t.users.closedCheckoutsLabel}</span>
                     <span className="data-list__value">{candidate.closedCheckouts}</span>
                   </div>
                 </article>

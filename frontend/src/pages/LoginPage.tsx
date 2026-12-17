@@ -1,6 +1,6 @@
 ﻿import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import authLoginImage from '../assets/auth-login.webp'
+import { AuthIllustration } from '../components/shared/AuthIllustration'
 import { FeedbackMessage } from '../components/shared/FeedbackMessage'
 import { useAuth } from '../context/AuthContext'
 import { DEMO_ACCOUNTS, DEMO_MODE, REGISTRATION_ENABLED } from '../config/featureFlags'
@@ -11,7 +11,7 @@ function LoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const { login } = useAuth()
-  const { language, t } = useLanguage()
+  const { language, t, path } = useLanguage()
 
   const [formData, setFormData] = useState({
     email: '',
@@ -32,8 +32,8 @@ function LoginPage() {
 
     setErrorMessage(t.auth.sessionExpired)
 
-    navigate('/login', { replace: true })
-  }, [location.search, navigate, t.auth.sessionExpired])
+    navigate(path('/login'), { replace: true })
+  }, [location.search, navigate, path, t.auth.sessionExpired])
 
   function handleChange(event: React.ChangeEvent<HTMLInputElement>) {
     const { name, value } = event.target
@@ -62,7 +62,7 @@ function LoginPage() {
 
     try {
       await login(credentials)
-      navigate('/')
+      navigate(path('/'))
     } catch (error: unknown) {
       setErrorMessage(getApiErrorMessage(error, t.auth.loginError, language))
     } finally {
@@ -77,13 +77,7 @@ function LoginPage() {
           <h1 className="page-title">{t.auth.loginHeroTitle}</h1>
           <p className="page-subtitle">{t.auth.loginHeroText}</p>
         </div>
-        <img
-          src={authLoginImage}
-          alt=""
-          width={923}
-          height={640}
-          className="auth-aside__image"
-        />
+        <AuthIllustration />
       </section>
 
       <section className="auth-page">
@@ -124,9 +118,7 @@ function LoginPage() {
                 type="button"
                 className="password-input__toggle"
                 onClick={() => setIsPasswordVisible((prev) => !prev)}
-                aria-label={
-                  isPasswordVisible ? t.auth.hidePassword : t.auth.showPassword
-                }
+                aria-label={isPasswordVisible ? t.auth.hidePassword : t.auth.showPassword}
                 title={isPasswordVisible ? t.auth.hidePassword : t.auth.showPassword}
               >
                 {isPasswordVisible ? (
@@ -186,13 +178,15 @@ function LoginPage() {
             </div>
           </div>
 
-          {errorMessage && <FeedbackMessage type="error" message={errorMessage} />}
+          {errorMessage && (
+            <FeedbackMessage
+              type="error"
+              message={errorMessage}
+              onDismiss={() => setErrorMessage('')}
+            />
+          )}
 
-          <button
-            type="submit"
-            className="form-submit form-submit--full"
-            disabled={isSubmitting}
-          >
+          <button type="submit" className="form-submit form-submit--full" disabled={isSubmitting}>
             {isSubmitting ? t.auth.loginSubmitting : t.auth.loginSubmit}
           </button>
         </form>
@@ -223,7 +217,7 @@ function LoginPage() {
 
         {REGISTRATION_ENABLED && (
           <p className="auth-page__footer">
-            {t.auth.noAccount} <Link to="/register">{t.auth.registerHere}</Link>
+            {t.auth.noAccount} <Link to={path('/register')}>{t.auth.registerHere}</Link>
           </p>
         )}
       </section>
@@ -232,4 +226,3 @@ function LoginPage() {
 }
 
 export default LoginPage
-

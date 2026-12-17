@@ -100,28 +100,6 @@
   box-shadow: none;
 }
 
-.filter-panel__grid {
-  display: grid;
-  gap: 16px;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-.filter-panel__grid--checkout {
-  grid-template-columns: minmax(240px, 1.35fr) repeat(2, minmax(180px, 220px));
-}
-
-.filter-panel__grid--inventory {
-  grid-template-columns: minmax(240px, 1.8fr) repeat(3, minmax(150px, 0.8fr));
-}
-
-.filter-panel__grid--checkout-log {
-  grid-template-columns: minmax(260px, 520px) repeat(2, minmax(180px, 220px));
-}
-
-.filter-panel__grid--users {
-  grid-template-columns: minmax(260px, 520px) minmax(180px, 220px);
-}
-
 .filter-panel__footer {
   display: contents;
 }

@@ -46,11 +46,6 @@
   margin-left: var(--space-6);
 }
 
-.auth-aside__image--wide {
-  max-width: 512px;
-  margin-left: 66px;
-}
-
 .auth-page__footer {
   color: var(--text-secondary);
 }

@@ -137,11 +137,6 @@
   opacity: 0.75;
 }
 
-.data-list__heading--actions {
-  text-align: left;
-  justify-self: start;
-}
-
 .data-list__row > :not(:first-child) {
   justify-self: start;
 }
@@ -173,24 +168,10 @@
   box-shadow: inset 2px 0 0 var(--state-warn);
 }
 
-/* The edit form renders inside the table, so it drops the card frame. */
-.data-list__body > .list-edit-panel {
-  padding: var(--space-5);
-  border: 0;
-  border-bottom: 1px solid var(--border);
-  border-radius: 0;
-  background: var(--surface-solid);
-  box-shadow: inset 3px 0 0 var(--primary);
-}
-
 .data-list__row--editing,
 .data-list__row--editing:hover {
   background: var(--surface-soft);
   box-shadow: inset 3px 0 0 var(--primary);
-}
-
-.data-list__body > .list-edit-panel:last-child {
-  border-bottom: 0;
 }
 
 .data-list__cell {
@@ -291,21 +272,6 @@
   padding-right: 0;
 }
 
-.data-list__date,
-.data-list__time {
-  display: block;
-  white-space: nowrap;
-}
-
-.data-list__time {
-  color: var(--text-secondary);
-  font-weight: var(--weight-medium);
-}
-
-.data-list__value--danger .data-list__time {
-  color: inherit;
-}
-
 .data-list__primary-text {
   font-size: var(--text-md);
   font-weight: var(--weight-bold);
@@ -329,12 +295,6 @@
 
 .data-list__cell--context {
   align-content: center;
-}
-
-.data-list__context-stack {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
 }
 
 .context-link {
@@ -369,14 +329,6 @@
   min-width: 0;
   overflow-wrap: anywhere;
   word-break: break-word;
-}
-
-.data-list__context-label {
-  color: var(--text-muted);
-  font-size: 11px;
-  font-weight: var(--weight-bold);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .data-list__context-name {
@@ -518,13 +470,6 @@
 
   .data-list__row--due-soon {
     border-color: var(--state-warn);
-  }
-
-  .data-list__body > .list-edit-panel {
-    padding: var(--space-4);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-xs);
   }
 
   .data-list__mobile-label {

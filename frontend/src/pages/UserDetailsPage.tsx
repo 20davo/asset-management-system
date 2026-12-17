@@ -1,11 +1,13 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { useUnsavedChanges } from '../hooks/useUnsavedChanges'
+import { useNavigate, useParams } from 'react-router-dom'
+import { DetailsCrumbs } from '../components/shared/DetailsCrumbs'
 import { getUserCheckouts } from '../api/checkoutApi'
 import { deleteUser, getUser, updateUser as updateUserRequest } from '../api/userApi'
-import { AssignedAssetsSection } from '../components/checkout/AssignedAssetsSection'
-import { CheckoutHistorySection } from '../components/checkout/CheckoutHistorySection'
-import { CheckoutStats } from '../components/checkout/CheckoutStats'
+import { UserCheckoutList } from '../components/checkout/UserCheckoutList'
 import { FeedbackMessage } from '../components/shared/FeedbackMessage'
+import { Identity } from '../components/shared/Identity'
+import { Icon } from '../components/shared/Icon'
 import { useAuth } from '../context/AuthContext'
 import { useLanguage } from '../context/LanguageContext'
 import type { CheckoutItem } from '../types/checkout'
@@ -20,11 +22,11 @@ interface UserFormState {
   role: 'Admin' | 'User'
 }
 
-function UserDetailsPage() {
+function UserDetailsPage({ onDataChange }: { onDataChange?: () => void }) {
   const { user, updateUser } = useAuth()
   const { userId } = useParams()
   const navigate = useNavigate()
-  const { language, t } = useLanguage()
+  const { language, t, path } = useLanguage()
   const [checkouts, setCheckouts] = useState<CheckoutItem[]>([])
   const [selectedUser, setSelectedUser] = useState<ManagedUser | null>(null)
   const [formState, setFormState] = useState<UserFormState>({
@@ -34,6 +36,7 @@ function UserDetailsPage() {
   })
   const [isLoading, setIsLoading] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
+  const [editing, setEditing] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
   const [successMessage, setSuccessMessage] = useState('')
@@ -71,20 +74,15 @@ function UserDetailsPage() {
     void loadData()
   }, [language, t.checkouts.userLoadError, t.checkouts.userMissing, userId])
 
-  const activeItems = useMemo(
-    () => checkouts.filter((checkout) => !checkout.returnedAt),
-    [checkouts],
-  )
-  const historyItems = useMemo(
-    () => checkouts.filter((checkout) => !!checkout.returnedAt),
-    [checkouts],
-  )
-  const isAdminAccount = selectedUser?.role === 'Admin'
-  // Admins cannot hold assets, so their checkout parts only show up for old records.
-  const showCheckouts = !isAdminAccount || checkouts.length > 0
   const isSelf = !!selectedUser && !!user && selectedUser.id === user.id
   const isSelfRoleLocked = isSelf && selectedUser?.role === 'Admin'
   const deleteBlocked = isSelf
+  const changed =
+    !!selectedUser &&
+    (selectedUser.name !== formState.name ||
+      selectedUser.email !== formState.email ||
+      selectedUser.role !== formState.role)
+  const confirmDiscard = useUnsavedChanges(changed && !isDeleting)
 
   async function handleSave(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -99,6 +97,7 @@ function UserDetailsPage() {
       setSuccessMessage('')
 
       const updatedUser = await updateUserRequest(selectedUser.id, formState)
+      onDataChange?.()
       setSelectedUser(updatedUser)
       setFormState({
         name: updatedUser.name,
@@ -116,6 +115,7 @@ function UserDetailsPage() {
       }
 
       setSuccessMessage(t.users.updateSuccess)
+      setEditing(false)
     } catch (error: unknown) {
       setErrorMessage(getApiErrorMessage(error, t.users.updateError, language))
       setSuccessMessage('')
@@ -142,7 +142,7 @@ function UserDetailsPage() {
       const deleteSuccessMessage =
         getApiMessage(response.code, language) ?? response.message ?? t.users.deleteSuccess
 
-      navigate('/users', {
+      navigate(path('/users'), {
         replace: true,
         state: { successMessage: deleteSuccessMessage },
       })
@@ -153,163 +153,168 @@ function UserDetailsPage() {
     }
   }
 
-  if (user?.role !== 'Admin') {
-    return <Navigate to="/?reason=forbidden" replace />
-  }
-
   if (isLoading) {
     return <div className="loading-state">{t.users.loading}</div>
   }
 
   if (errorMessage && !selectedUser) {
-    return <FeedbackMessage type="error" message={errorMessage} />
+    return <FeedbackMessage persistent type="error" message={errorMessage} />
   }
 
   if (!selectedUser) {
-    return <FeedbackMessage type="error" message={t.checkouts.userNotFound} />
+    return <FeedbackMessage persistent type="error" message={t.checkouts.userNotFound} />
   }
 
-  return (
-    <div className="page-shell">
-      <nav className="details-crumbs" aria-label={t.details.breadcrumb}>
-        <Link to="/users">{t.nav.users}</Link>
-        <span aria-hidden="true">/</span>
-        <span aria-current="page">{selectedUser.name}</span>
-      </nav>
+  function cancelEdit() {
+    if (!selectedUser || isSaving || isDeleting) return
+    const { name, email, role } = selectedUser
+    confirmDiscard(() => {
+      setFormState({ name, email, role })
+      setErrorMessage('')
+      setEditing(false)
+    })
+  }
 
-      <h1 className="visually-hidden">{selectedUser.name}</h1>
-
-      {errorMessage && <FeedbackMessage type="error" message={errorMessage} />}
-      {successMessage && <FeedbackMessage type="success" message={successMessage} />}
-
-      {showCheckouts && <CheckoutStats active={activeItems} history={historyItems} />}
-
-      <section className="details-layout">
-        <article className="section-card">
-          <div className="section-heading section-heading--tight">
-            <h2 className="section-heading__title">{t.users.manageTitle}</h2>
-          </div>
-
-          <form className="auth-form" onSubmit={handleSave}>
-            <div className="form-row">
-              <div className="form-field">
-                <label htmlFor="managed-user-name">{t.profile.nameLabel}</label>
-                <input
-                  id="managed-user-name"
-                  type="text"
-                  value={formState.name}
-                  onChange={(event) =>
-                    setFormState((current) => ({ ...current, name: event.target.value }))
-                  }
-                  required
-                />
-              </div>
-
-              <div className="form-field">
-                <label htmlFor="managed-user-email">{t.profile.emailLabel}</label>
-                <input
-                  id="managed-user-email"
-                  type="email"
-                  value={formState.email}
-                  onChange={(event) =>
-                    setFormState((current) => ({ ...current, email: event.target.value }))
-                  }
-                  required
-                />
-              </div>
+  const error = errorMessage && (
+    <FeedbackMessage type="error" message={errorMessage} onDismiss={() => setErrorMessage('')} />
+  )
+  const editor = (
+    <section className="details-layout">
+      <article className="section-card">
+        <form className="auth-form" onSubmit={handleSave}>
+          <div className="form-row">
+            <div className="form-field">
+              <label htmlFor="managed-user-name">{t.profile.nameLabel}</label>
+              <input
+                id="managed-user-name"
+                type="text"
+                value={formState.name}
+                onChange={(event) =>
+                  setFormState((current) => ({ ...current, name: event.target.value }))
+                }
+                required
+              />
             </div>
 
             <div className="form-field">
-              <label htmlFor="managed-user-role">{t.profile.roleLabel}</label>
-              <select
-                id="managed-user-role"
-                value={formState.role}
+              <label htmlFor="managed-user-email">{t.profile.emailLabel}</label>
+              <input
+                id="managed-user-email"
+                type="email"
+                value={formState.email}
                 onChange={(event) =>
-                  setFormState((current) => ({
-                    ...current,
-                    role: event.target.value as UserFormState['role'],
-                  }))
+                  setFormState((current) => ({ ...current, email: event.target.value }))
                 }
-                disabled={isSelfRoleLocked}
-              >
-                <option value="User">{getRoleLabel('User', language)}</option>
-                <option value="Admin">{getRoleLabel('Admin', language)}</option>
-              </select>
+                required
+              />
             </div>
-
-            {isSelfRoleLocked && (
-              <p className="form-success">{t.users.selfRoleLockNotice}</p>
-            )}
-
-            <div className="form-actions">
-              <button type="submit" className="form-submit" disabled={isSaving}>
-                {isSaving ? t.common.saveInProgress : t.inventory.saveChanges}
-              </button>
-            </div>
-          </form>
-        </article>
-
-        <aside className="section-card section-card--compact">
-          <div className="section-heading section-heading--tight">
-            <h2 className="section-heading__title">{t.users.accessTitle}</h2>
           </div>
 
-          <dl className="details-props__list">
-            <div>
-              <dt>{t.profile.nameLabel}</dt>
-              <dd>{selectedUser.name}</dd>
-            </div>
-            <div>
-              <dt>{t.profile.emailLabel}</dt>
-              <dd>{selectedUser.email}</dd>
-            </div>
-            <div>
-              <dt>{t.profile.roleLabel}</dt>
-              <dd>{getRoleLabel(selectedUser.role, language)}</dd>
-            </div>
-          </dl>
+          <div className="form-field">
+            <label htmlFor="managed-user-role">{t.profile.roleLabel}</label>
+            <select
+              id="managed-user-role"
+              value={formState.role}
+              onChange={(event) =>
+                setFormState((current) => ({
+                  ...current,
+                  role: event.target.value as UserFormState['role'],
+                }))
+              }
+              disabled={isSelfRoleLocked}
+            >
+              <option value="User">{getRoleLabel('User', language)}</option>
+              <option value="Admin">{getRoleLabel('Admin', language)}</option>
+            </select>
+          </div>
 
-          <div className="user-delete">
-            <span className="user-delete__label">{t.users.deleteUserLabel}</span>
-            <p className="user-delete__text">
-              {deleteBlocked ? t.users.selfDeleteBlocked : t.users.deleteUserText}
-            </p>
-            <div className="profile-actions profile-actions--compact">
+          {isSelfRoleLocked && <FeedbackMessage type="info" message={t.users.selfRoleLockNotice} />}
+
+          <div className="form-actions">
+            <button type="submit" className="form-submit" disabled={isSaving}>
+              {isSaving ? t.common.saveInProgress : t.inventory.saveChanges}
+            </button>
+            <button
+              type="button"
+              className="button-secondary button-form"
+              disabled={isSaving || isDeleting}
+              onClick={cancelEdit}
+            >
+              {t.inventory.cancel}
+            </button>
+          </div>
+        </form>
+      </article>
+      <aside className="section-card section-card--compact">
+        <div className="user-delete">
+          <span className="user-delete__label">{t.users.deleteUserLabel}</span>
+          <p className="user-delete__text">
+            {deleteBlocked ? t.users.selfDeleteBlocked : t.users.deleteUserText}
+          </p>
+          <div className="profile-actions profile-actions--compact">
+            <button
+              type="button"
+              className="button-danger button-form"
+              onClick={handleDelete}
+              disabled={isDeleting || deleteBlocked}
+            >
+              {isDeleting ? t.users.deletingUser : t.users.deleteUserAction}
+            </button>
+          </div>
+        </div>
+      </aside>
+    </section>
+  )
+
+  const assignments = (
+    <UserCheckoutList
+      items={checkouts}
+      scope={selectedUser.role === 'Admin' ? 'admin' : 'user'}
+      title={t.users.assignmentsTitle}
+    />
+  )
+  const success = successMessage && (
+    <FeedbackMessage
+      type="success"
+      message={successMessage}
+      onDismiss={() => setSuccessMessage('')}
+    />
+  )
+  const hasAssignments = selectedUser.role !== 'Admin' || checkouts.length > 0
+  const managing = editing || changed || !hasAssignments
+  const edit = () => {
+    setSuccessMessage('')
+    setEditing(true)
+  }
+  return (
+    <div className="page-shell managed-user">
+      <DetailsCrumbs name={selectedUser.name} users />
+      <div className="account-overview">
+        <Identity
+          name={selectedUser.name}
+          email={selectedUser.email}
+          role={getRoleLabel(selectedUser.role, language)}
+          action={
+            !managing && (
               <button
                 type="button"
-                className="button-danger button-form"
-                onClick={handleDelete}
-                disabled={isDeleting || deleteBlocked}
+                className="button-secondary account-edit"
+                onClick={edit}
+                aria-label={t.inventory.edit}
+                title={t.inventory.edit}
               >
-                {isDeleting ? t.users.deletingUser : t.users.deleteUserAction}
+                <Icon kind="edit" /> <span>{t.inventory.edit}</span>
               </button>
-            </div>
-          </div>
-        </aside>
-      </section>
-
-      {(!isAdminAccount || activeItems.length > 0) && (
-        <AssignedAssetsSection
-          items={activeItems}
-          emptyTitle={t.users.currentEmptyTitle}
-          emptyText={t.users.currentEmptyText}
-          searchPlaceholder={t.users.currentSearchPlaceholder}
-          title={t.users.currentItemsTitle}
-          queryKeyPrefix="assigned"
-          enableWarningFilter
+            )
+          }
         />
-      )}
-
-      {(!isAdminAccount || historyItems.length > 0) && (
-        <CheckoutHistorySection
-          items={historyItems}
-          emptyTitle={t.users.historyEmptyTitle}
-          emptyText={t.users.historyEmptyText}
-          searchPlaceholder={t.users.historySearchPlaceholder}
-          title={t.users.historyTitle}
-          queryKeyPrefix="history"
-        />
-      )}
+      </div>
+      <div className="account-workspace">
+        {success}
+        {error}
+        {managing && editor}
+        {assignments}
+      </div>
     </div>
   )
 }

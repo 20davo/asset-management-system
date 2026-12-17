@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams, useSearchParams } from 'react-router-dom'
+import { useUnsavedChanges } from '../hooks/useUnsavedChanges'
+import { DetailsCrumbs } from '../components/shared/DetailsCrumbs'
 import {
   checkoutEquipment,
   getEquipmentById,
@@ -56,8 +58,9 @@ function toOwnHistory(checkouts: CheckoutItem[], equipmentId: number): CheckoutH
     }))
 }
 
-function EquipmentDetailsPage() {
+function EquipmentDetailsPage({ onDataChange }: { onDataChange?: () => void }) {
   const { id } = useParams()
+  const [params] = useSearchParams()
   const { user } = useAuth()
   const { language, t } = useLanguage()
   const isAdminUser = user?.role === 'Admin'
@@ -71,15 +74,26 @@ function EquipmentDetailsPage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isStatusSubmitting, setIsStatusSubmitting] = useState(false)
 
+  const [defaultDueAt, setDefaultDueAt] = useState(() =>
+    formatDateTimeLocal(new Date(Date.now() + 86400000)),
+  )
   const [checkoutForm, setCheckoutForm] = useState({
     assignedUserId: '',
-    dueAt: formatDateTimeLocal(new Date(Date.now() + 24 * 60 * 60 * 1000)),
+    dueAt: defaultDueAt,
     note: '',
   })
   const [minimumDueAt, setMinimumDueAt] = useState(formatDateTimeLocal(new Date()))
   const [dueMode, setDueMode] = useState<'date' | 'open'>('date')
 
   const [returnNote, setReturnNote] = useState('')
+  const defaultUser = assignableUsers[0]?.id.toString() ?? ''
+  useUnsavedChanges(
+    returnNote !== '' ||
+      checkoutForm.note !== '' ||
+      dueMode !== 'date' ||
+      checkoutForm.dueAt !== defaultDueAt ||
+      checkoutForm.assignedUserId !== defaultUser,
+  )
   const [isEditing, setIsEditing] = useState(false)
   const [categories, setCategories] = useState<string[]>([])
   const categoriesRequest = useRef<Promise<string[]> | null>(null)
@@ -118,6 +132,12 @@ function EquipmentDetailsPage() {
   useEffect(() => {
     void loadEquipmentDetails()
   }, [loadEquipmentDetails])
+  useEffect(() => {
+    if (isLoading || params.get('action') !== '1') return
+    const field = document.querySelector<HTMLElement>('#assignedUserId, #returnNote, #dueAt')
+    field?.scrollIntoView({ block: 'center' })
+    field?.focus({ preventScroll: true })
+  }, [isLoading, params])
 
   useEffect(() => {
     if (!isAdminUser) {
@@ -145,6 +165,11 @@ function EquipmentDetailsPage() {
     void loadAssignableUsers()
   }, [isAdminUser, user?.id])
 
+  async function refreshAfterChange() {
+    onDataChange?.()
+    await loadEquipmentDetails()
+  }
+
   async function handleCheckoutSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
@@ -170,13 +195,16 @@ function EquipmentDetailsPage() {
         getApiMessage(response.code, language) ??
           (isAdminUser ? t.details.assignSuccess : t.details.checkoutSuccess),
       )
+      const nextDueAt = formatDateTimeLocal(new Date(Date.now() + 86400000))
+      setDefaultDueAt(nextDueAt)
       setCheckoutForm({
-        assignedUserId: assignableUsers[0]?.id ? String(assignableUsers[0].id) : '',
-        dueAt: formatDateTimeLocal(new Date(Date.now() + 24 * 60 * 60 * 1000)),
+        assignedUserId: defaultUser,
+        dueAt: nextDueAt,
         note: '',
       })
+      setDueMode('date')
 
-      await loadEquipmentDetails()
+      await refreshAfterChange()
     } catch (error: unknown) {
       setErrorMessage(
         getApiErrorMessage(
@@ -209,7 +237,7 @@ function EquipmentDetailsPage() {
       setSuccessMessage(getApiMessage(response.code, language) ?? t.details.returnSuccess)
       setReturnNote('')
 
-      await loadEquipmentDetails()
+      await refreshAfterChange()
     } catch (error: unknown) {
       setErrorMessage(getApiErrorMessage(error, t.details.returnError, language))
     } finally {
@@ -232,7 +260,12 @@ function EquipmentDetailsPage() {
     setIsEditing(true)
 
     categoriesRequest.current = getEquipments()
-      .then((items) => getUniqueCategories(items.map((item) => item.category), language))
+      .then((items) =>
+        getUniqueCategories(
+          items.map((item) => item.category),
+          language,
+        ),
+      )
       .catch(() => [])
     void categoriesRequest.current.then(setCategories)
   }
@@ -256,7 +289,7 @@ function EquipmentDetailsPage() {
       setSuccessMessage(getApiMessage(response.code, language) ?? t.inventory.updateSuccess)
       setIsEditing(false)
 
-      await loadEquipmentDetails()
+      await refreshAfterChange()
     } catch (error: unknown) {
       setErrorMessage(getApiErrorMessage(error, t.inventory.updateError, language))
     } finally {
@@ -276,7 +309,7 @@ function EquipmentDetailsPage() {
     try {
       const response = await markEquipmentMaintenance(Number(id))
       setSuccessMessage(getApiMessage(response.code, language) ?? t.details.maintenanceSuccess)
-      await loadEquipmentDetails()
+      await refreshAfterChange()
     } catch (error: unknown) {
       setErrorMessage(getApiErrorMessage(error, t.details.maintenanceError, language))
     } finally {
@@ -296,7 +329,7 @@ function EquipmentDetailsPage() {
     try {
       const response = await markEquipmentAvailable(Number(id))
       setSuccessMessage(getApiMessage(response.code, language) ?? t.details.availableSuccess)
-      await loadEquipmentDetails()
+      await refreshAfterChange()
     } catch (error: unknown) {
       setErrorMessage(getApiErrorMessage(error, t.details.availableError, language))
     } finally {
@@ -309,11 +342,11 @@ function EquipmentDetailsPage() {
   }
 
   if (errorMessage && !equipment) {
-    return <FeedbackMessage type="error" message={errorMessage} />
+    return <FeedbackMessage persistent type="error" message={errorMessage} />
   }
 
   if (!equipment) {
-    return <FeedbackMessage type="error" message={t.details.notFound} />
+    return <FeedbackMessage persistent type="error" message={t.details.notFound} />
   }
 
   const canCheckoutNow = equipment.status === 'Available'
@@ -322,41 +355,46 @@ function EquipmentDetailsPage() {
   const activeCheckoutEntry = equipment.checkouts.find((checkout) => !checkout.returnedAt)
   const activeCheckoutUserName =
     activeCheckoutEntry?.userName ?? equipment.activeCheckoutUserName ?? null
-  const activeCheckoutDueAt =
-    activeCheckoutEntry?.dueAt ?? equipment.activeCheckoutDueAt ?? null
+  const activeCheckoutDueAt = activeCheckoutEntry?.dueAt ?? equipment.activeCheckoutDueAt ?? null
   const lastMovementAt =
     equipment.lastActivityAt ??
     latestCheckoutEntry?.returnedAt ??
     latestCheckoutEntry?.checkedOutAt ??
     equipment.lastCheckedOutAt ??
     null
-  const canSeeActiveCheckoutDetails =
-    isAdminUser || equipment.isCheckedOutByCurrentUser
+  const canSeeActiveCheckoutDetails = isAdminUser || equipment.isCheckedOutByCurrentUser
   const warning: CheckoutWarning | null = canSeeActiveCheckoutDetails
     ? getCheckoutWarning(activeCheckoutDueAt, null)
     : null
   const actionKind = isEditing ? null : canCheckoutNow ? 'checkout' : canReturnNow ? 'return' : null
 
-  const tools = isAdminUser && !isEditing ? (
-    <>
-      <button
-        type="button"
-        className="button-icon"
-        onClick={() => startEdit(equipment)}
-        title={t.inventory.edit}
-        aria-label={t.inventory.edit}
-      >
-        <Icon kind="edit" />
-      </button>
+  const tools =
+    isAdminUser && !isEditing ? (
+      <>
+        <button
+          type="button"
+          className="button-icon"
+          onClick={() => startEdit(equipment)}
+          title={t.inventory.edit}
+          aria-label={t.inventory.edit}
+        >
+          <Icon kind="edit" />
+        </button>
 
-      <EquipmentStatusButton
-        isBusy={isStatusSubmitting}
-        onMarkAvailable={handleMarkAvailable}
-        onMarkMaintenance={handleMarkMaintenance}
-        status={equipment.status}
-      />
-    </>
-  ) : null
+        <EquipmentStatusButton
+          isBusy={isStatusSubmitting}
+          onMarkAvailable={handleMarkAvailable}
+          onMarkMaintenance={handleMarkMaintenance}
+          status={equipment.status}
+        />
+      </>
+    ) : null
+
+  function cancelEdit() {
+    if (isSubmitting) return
+    setErrorMessage('')
+    setIsEditing(false)
+  }
 
   const editPanel =
     isEditing && isAdminUser ? (
@@ -372,7 +410,7 @@ function EquipmentDetailsPage() {
           idPrefix={`edit-${equipment.id}`}
           isSubmitting={isSubmitting}
           mediaFallbackName={equipment.name}
-          onCancel={() => setIsEditing(false)}
+          onCancel={cancelEdit}
           onCategoryBlur={editForm.normalizeCategory}
           onCategoryChange={editForm.updateCategory}
           onImageChange={editForm.handleImageChange}
@@ -402,10 +440,7 @@ function EquipmentDetailsPage() {
   const maximumDueAt = isAdminUser ? undefined : formatDateTimeLocal(loanLimit)
 
   const actionForm = actionKind ? (
-    <section
-      className="details-action details-action--card"
-      aria-labelledby="details-action-title"
-    >
+    <section className="details-action details-action--card" aria-labelledby="details-action-title">
       <h2 id="details-action-title" className="details-action__title">
         {actionTitle}
       </h2>
@@ -537,23 +572,28 @@ function EquipmentDetailsPage() {
     lastMovementAt,
   }
 
+  const error = errorMessage && (
+    <FeedbackMessage type="error" message={errorMessage} onDismiss={() => setErrorMessage('')} />
+  )
   return (
     <div className="equipment-details-page">
-      <nav className="details-crumbs" aria-label={t.details.breadcrumb}>
-        <Link to="/">{t.nav.inventory}</Link>
-        <span aria-hidden="true">/</span>
-        <span aria-current="page">{equipment.name}</span>
-      </nav>
+      <DetailsCrumbs name={equipment.name} />
 
-      {errorMessage && <FeedbackMessage type="error" message={errorMessage} />}
-      {successMessage && <FeedbackMessage type="success" message={successMessage} />}
+      {error}
+      {successMessage && (
+        <FeedbackMessage
+          type="success"
+          message={successMessage}
+          onDismiss={() => setSuccessMessage('')}
+        />
+      )}
 
       <EquipmentDetailsCard
         aside={<EquipmentDetailsSummary {...summaryProps} />}
         warning={warning}
         equipment={equipment}
-        isEditing={editPanel !== null}
-        panel={editPanel}
+        isEditing={isEditing}
+        panel={isEditing ? editPanel : null}
         tools={tools}
       />
 

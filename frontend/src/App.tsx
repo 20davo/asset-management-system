@@ -1,7 +1,12 @@
-﻿import type { ReactNode } from 'react'
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { Footer } from './components/layout/Footer'
+import { FeedbackMessage } from './components/shared/FeedbackMessage'
+import { useState, type ReactNode } from 'react'
+import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { DraftGuard } from './components/shared/DraftGuard'
+import { Panel } from './components/shared/Panel'
 import { useAuth } from './context/AuthContext'
-import { useLanguage } from './context/LanguageContext'
+import { LanguageProvider, useLanguage, type Language } from './context/LanguageContext'
+import { localizedPath, pathLanguage, storedLanguage, withoutLanguage } from './utils/languagePath'
 import Navbar from './components/layout/Navbar'
 import { ConnectionNotice } from './components/shared/ConnectionNotice'
 import ProtectedRoute from './components/routing/ProtectedRoute'
@@ -24,9 +29,10 @@ interface AuthPageRouteProps {
 
 function AuthPageRoute({ children }: AuthPageRouteProps) {
   const { isAuthenticated } = useAuth()
+  const { path } = useLanguage()
 
   if (isAuthenticated) {
-    return <Navigate to="/" replace />
+    return <Navigate to={path('/')} replace />
   }
 
   return children
@@ -41,24 +47,32 @@ function AppNotice() {
     return null
   }
 
-  return <p className="form-error">{t.common.forbidden}</p>
+  return <FeedbackMessage key={location.key} type="error" message={t.common.forbidden} />
 }
 
-function AppRoutes() {
+function AppRoutes({
+  background,
+  onDataChange,
+}: {
+  background?: string
+  onDataChange?: () => void
+}) {
+  const location = useLocation()
   const { isAuthenticated } = useAuth()
+  const { path } = useLanguage()
 
   function renderFallbackRoute() {
     if (!isAuthenticated) {
-      return <Navigate to="/" replace />
+      return <Navigate to={path('/')} replace />
     }
 
     return <NotFoundPage />
   }
 
   return (
-    <Routes>
+    <Routes location={background ?? location}>
       <Route
-        path="/"
+        path="/:language"
         element={
           <ProtectedRoute>
             <EquipmentListPage />
@@ -66,39 +80,39 @@ function AppRoutes() {
         }
       />
       <Route
-        path="/equipment/:id"
+        path="/:language/equipment/:id"
         element={
           <ProtectedRoute>
-            <EquipmentDetailsPage />
+            <EquipmentDetailsPage onDataChange={onDataChange} />
           </ProtectedRoute>
         }
       />
       <Route
-        path="/all-checkouts"
+        path="/:language/all-checkouts"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute role="Admin">
             <AllCheckoutsPage />
           </ProtectedRoute>
         }
       />
       <Route
-        path="/users"
+        path="/:language/users"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute role="Admin">
             <UsersPage />
           </ProtectedRoute>
         }
       />
       <Route
-        path="/my-items"
+        path="/:language/my-items"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute role="User">
             <MyItemsPage />
           </ProtectedRoute>
         }
       />
       <Route
-        path="/profile"
+        path="/:language/profile"
         element={
           <ProtectedRoute>
             <ProfilePage />
@@ -106,7 +120,7 @@ function AppRoutes() {
         }
       />
       <Route
-        path="/settings"
+        path="/:language/settings"
         element={
           <ProtectedRoute>
             <SettingsPage />
@@ -114,27 +128,24 @@ function AppRoutes() {
         }
       />
       <Route
-        path="/profile/security"
-        element={<Navigate to="/profile" replace />}
+        path="/:language/profile/security"
+        element={<Navigate to={path('/profile')} replace />}
       />
+      <Route path="/:language/my-checkouts" element={<Navigate to={path('/my-items')} replace />} />
       <Route
-        path="/my-checkouts"
-        element={<Navigate to="/my-items" replace />}
-      />
-      <Route
-        path="/users/:userId"
+        path="/:language/users/:userId"
         element={
-          <ProtectedRoute>
-            <UserDetailsPage />
+          <ProtectedRoute role="Admin">
+            <UserDetailsPage onDataChange={onDataChange} />
           </ProtectedRoute>
         }
       />
       <Route
-        path="/users/:userId/checkouts"
+        path="/:language/users/:userId/checkouts"
         element={<Navigate to=".." relative="path" replace />}
       />
       <Route
-        path="/login"
+        path="/:language/login"
         element={
           <AuthPageRoute>
             <LoginPage />
@@ -142,10 +153,10 @@ function AppRoutes() {
         }
       />
       <Route
-        path="/register"
+        path="/:language/register"
         element={
           <AuthPageRoute>
-            {REGISTRATION_ENABLED ? <RegisterPage /> : <Navigate to="/" replace />}
+            {REGISTRATION_ENABLED ? <RegisterPage /> : <Navigate to={path('/')} replace />}
           </AuthPageRoute>
         }
       />
@@ -154,20 +165,81 @@ function AppRoutes() {
   )
 }
 
-function App() {
+function Workspace() {
+  const { isAuthenticated } = useAuth()
+  const location = useLocation()
+  const navigate = useNavigate()
+  const { t, path } = useLanguage()
+  const pathname = withoutLanguage(location.pathname)
+  const equipment = /^\/equipment\/\d+$/.test(pathname)
+  const person = /^\/users\/\d+$/.test(pathname)
+  const account = pathname === '/settings' || pathname === '/profile'
+  const panelRoute = account || equipment || person
+  const list = isAuthenticated && panelRoute && location.state?.list
+  const [revision, setRevision] = useState(0)
   return (
-    <BrowserRouter>
-      <div className="app-shell">
-        <Navbar />
-
-        <main className="app">
-          <ConnectionNotice />
-          <AppNotice />
-          <AppRoutes />
-        </main>
-      </div>
-    </BrowserRouter>
+    <>
+      {/* Keep the filtered list mounted until a successful change requires fresh data. */}
+      <AppRoutes key={revision} background={list ? path(list) : undefined} />
+      {list && (
+        <Panel
+          key={pathname}
+          allowDismiss={account}
+          title={
+            equipment
+              ? t.inventory.details
+              : person
+                ? t.nav.users
+                : pathname === '/settings'
+                  ? t.nav.settings
+                  : t.nav.profile
+          }
+          dismiss={() => navigate(-1)}
+        >
+          <AppRoutes onDataChange={() => setRevision((value) => value + 1)} />
+        </Panel>
+      )}
+    </>
   )
 }
 
-export default App
+export default function App() {
+  const location = useLocation()
+  const navigate = useNavigate()
+  const language = pathLanguage(location.pathname)
+  const [returnTo, setReturnTo] = useState<{ key: string; language: Language }>()
+
+  // Closing Settings goes back to the existing list entry, including its filters.
+  const returning = returnTo?.key === location.key ? returnTo.language : undefined
+  if (!language || (returning && returning !== language)) {
+    const pathname = localizedPath(location.pathname, returning ?? storedLanguage())
+    return <Navigate replace to={{ ...location, pathname }} state={location.state} />
+  }
+
+  function changeLanguage(next: Language) {
+    if (next === language) return
+    const key = location.state?.returnKey
+    setReturnTo(key ? { key, language: next } : undefined)
+    navigate(
+      { ...location, pathname: localizedPath(location.pathname, next) },
+      { replace: true, state: location.state },
+    )
+  }
+
+  return (
+    <LanguageProvider routeLanguage={language} onLanguageChange={changeLanguage}>
+      <div className="app-shell">
+        <DraftGuard>
+          <Navbar />
+
+          <main className="app">
+            <ConnectionNotice />
+            <AppNotice />
+            <Workspace />
+          </main>
+          <Footer />
+        </DraftGuard>
+      </div>
+    </LanguageProvider>
+  )
+}

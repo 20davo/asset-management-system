@@ -1,0 +1,265 @@
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { createBrowserRouter, RouterProvider } from 'react-router-dom'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import App from './App'
+import api from './api/client'
+import { AppearanceProvider } from './context/AppearanceContext'
+import { AuthProvider } from './context/AuthContext'
+import type { UserRole } from './types/auth'
+import { setStoredUser, setToken } from './utils/tokenStorage'
+
+const flags = vi.hoisted(() => ({ registration: true, demo: false }))
+vi.mock('./config/featureFlags', () => ({
+  get REGISTRATION_ENABLED() {
+    return flags.registration
+  },
+  get DEMO_MODE() {
+    return flags.demo
+  },
+  DEMO_ACCOUNTS: {
+    adminEmail: 'admin@example.com',
+    userEmail: 'alex@example.com',
+    password: 'test',
+  },
+}))
+
+const user = { id: 2, name: 'Alex Lee', email: 'alex@example.com', role: 'User' } as const
+const asset = {
+  id: 7,
+  name: 'Acer',
+  serialNumber: '0011',
+  category: 'Monitor',
+  imageUrl: null,
+  status: 'CheckedOut',
+  description: 'Reception',
+  createdAt: '2025-01-03T10:00:00Z',
+  activeCheckoutUserName: user.name,
+  activeCheckoutDueAt: '2025-03-03T10:00:00Z',
+  maintenanceByUserName: null,
+}
+const assignment = {
+  id: 1,
+  equipment: asset,
+  user,
+  checkedOutAt: '2025-03-01T10:00:00Z',
+  dueAt: asset.activeCheckoutDueAt,
+  returnedAt: null,
+  note: 'HDMI cable included.',
+}
+
+let router: ReturnType<typeof createBrowserRouter>
+function openApp(path: string, role?: UserRole, data: Record<string, unknown> = {}) {
+  if (role) {
+    setToken('test-token')
+    setStoredUser(role === 'User' ? user : { ...user, id: 1, role, name: 'Admin' })
+  }
+  const responses: Record<string, unknown> = {
+    '/equipment': [asset],
+    '/users': [user],
+    '/checkout/my': [assignment],
+    ...data,
+  }
+  const get = vi.spyOn(api, 'get').mockImplementation(async (url) => {
+    if (!responses[url]) throw new Error('Unexpected request to ' + url)
+    return { data: structuredClone(responses[url]) }
+  })
+  window.history.replaceState(null, '', path)
+  router = createBrowserRouter([{ path: '*', element: <App /> }])
+  render(
+    <AppearanceProvider>
+      <AuthProvider>
+        <RouterProvider router={router} />
+      </AuthProvider>
+    </AppearanceProvider>,
+  )
+  return get
+}
+
+beforeEach(() => {
+  flags.registration = true
+  flags.demo = false
+  vi.stubGlobal('matchMedia', () => ({
+    matches: false,
+    addEventListener() {},
+    removeEventListener() {},
+  }))
+  // jsdom does not implement native modal dialogs.
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true
+  }
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false
+  }
+})
+
+afterEach(() => {
+  cleanup()
+  router?.dispose()
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+  localStorage.clear()
+  window.history.replaceState(null, '', '/')
+})
+
+describe('App navigation', () => {
+  it('hides registration links and blocks the register route when disabled', async () => {
+    flags.registration = false
+    openApp('/en/register')
+    await waitFor(() => expect(location.pathname).toBe('/en/login'))
+    expect(document.querySelector('a[href="/en/register"]')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Demo admin' })).not.toBeInTheDocument()
+  })
+
+  it('uses the configured demo credentials with the normal login flow', async () => {
+    flags.demo = true
+    const post = vi.spyOn(api, 'post').mockResolvedValue({ data: { user, token: 'session' } })
+    openApp('/en/login')
+    fireEvent.click(await screen.findByRole('button', { name: 'Demo user' }))
+    await screen.findByRole('link', { name: 'Acer' })
+    expect(post).toHaveBeenCalledWith('/auth/login', { email: user.email, password: 'test' })
+    expect(location.pathname).toBe('/en/')
+  })
+
+  it('keeps the registration form usable after dismissing the demo notice', async () => {
+    flags.demo = true
+    openApp('/en/register')
+    const notice = await screen.findByText(/automatically reset on server startup/)
+    fireEvent.click(within(notice).getByRole('button', { name: 'Close' }))
+    expect(notice).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Create account' })).toBeEnabled()
+  })
+
+  it('uses the stored language for a legacy link and keeps the filters', async () => {
+    localStorage.setItem('asset-management-language', 'hu')
+    openApp('/?search=Acer&dir=desc', 'Admin')
+    await screen.findByRole('link', { name: 'Acer' })
+    expect(location.pathname + location.search).toBe('/hu/?search=Acer&dir=desc')
+    expect(document.documentElement.lang).toBe('hu')
+  })
+
+  it('sends a signed-out visitor to the localized login without loading protected data', async () => {
+    const get = openApp('/hu/users/2')
+    await waitFor(() => expect(location.pathname).toBe('/hu/login'))
+    expect(get).not.toHaveBeenCalled()
+  })
+
+  it.each(['/users', '/users/2', '/all-checkouts'])(
+    'blocks user access to %s before mounting the page',
+    async (path) => {
+      const get = openApp('/en' + path, 'User')
+      await screen.findByRole('link', { name: 'Acer' })
+      expect(location.search).toBe('?reason=forbidden')
+      expect(get.mock.calls.map(([url]) => url)).toEqual(['/equipment', '/checkout/my'])
+      expect(screen.queryByRole('button', { name: 'Add asset' })).not.toBeInTheDocument()
+    },
+  )
+
+  it('redirects an admin away from My assets before requesting personal assignments', async () => {
+    const get = openApp('/en/my-items', 'Admin')
+    await screen.findByRole('link', { name: 'Acer' })
+    expect(location.pathname).toBe('/en/')
+    expect(get).not.toHaveBeenCalledWith('/checkout/my')
+  })
+
+  it('keeps the filtered list mounted and refreshes it when an asset is returned', async () => {
+    const details = {
+      ...asset,
+      checkouts: [],
+      canReturn: true,
+      isCheckedOutByCurrentUser: false,
+      totalCheckoutCount: 1,
+    }
+    const equipment = [{ ...asset }]
+    const get = openApp('/en/?search=Acer', 'Admin', {
+      '/equipment/7': details,
+      '/equipment': equipment,
+    })
+    const post = vi.spyOn(api, 'post').mockImplementation(async () => {
+      equipment[0] = { ...asset, status: 'Available' }
+      details.canReturn = false
+      details.status = 'Available'
+      return { data: { message: 'Returned' } }
+    })
+    const assetLink = await screen.findByRole('link', { name: 'Acer' })
+    fireEvent.click(assetLink)
+    const dialog = await screen.findByRole('dialog', { name: 'Details' })
+    await within(dialog).findByRole('heading', { name: 'Return asset' })
+    expect(assetLink).toBeInTheDocument()
+    expect(get.mock.calls.filter(([url]) => url === '/equipment')).toHaveLength(1)
+    fireEvent.submit(dialog.querySelector('form')!)
+    await waitFor(() =>
+      expect(document.querySelector('.data-list__row .status-cell')).toHaveTextContent('Available'),
+    )
+    expect(post).toHaveBeenCalledWith('/equipment/7/return', { note: undefined })
+    expect(dialog).toBeInTheDocument()
+    fireEvent.click(dialog.querySelector('.panel-close')!)
+    await waitFor(() => expect(location.search).toBe('?search=Acer'))
+    expect(get.mock.calls.filter(([url]) => url === '/equipment')).toHaveLength(2)
+  })
+
+  it('uses active assignment IDs when two people have the same name', async () => {
+    const other = { ...asset, id: 8, name: 'Dell', serialNumber: '0088' }
+    openApp('/en/?status=CheckedOut&warning=overdue', 'User', {
+      '/equipment': [asset, other],
+      '/checkout/my': [
+        assignment,
+        { ...assignment, equipment: other, returnedAt: assignment.dueAt },
+      ],
+    })
+    await screen.findByRole('link', { name: 'Dell' })
+    const rows = screen.getAllByRole('article')
+    expect(rows).toHaveLength(2)
+    expect(rows[0]).toHaveTextContent('You')
+    expect(rows[0].querySelector('time')).toBeInTheDocument()
+    expect(rows[1]).toHaveTextContent(user.name)
+    expect(rows[1].querySelector('time')).toBeNull()
+    expect(screen.queryByText(/days late/)).not.toBeInTheDocument()
+  })
+
+  it('keeps the inventory usable when personal history fails to load', async () => {
+    const get = openApp('/en/', 'User', { '/checkout/my': null })
+    await screen.findByRole('link', { name: 'Acer' })
+    expect(get).toHaveBeenCalledWith('/checkout/my')
+    expect(screen.getByRole('article')).toHaveTextContent(user.name)
+    expect(screen.getByRole('article').querySelector('time')).toBeNull()
+  })
+
+  it('asks before dropping an unsaved asset and ignores changes that were undone', async () => {
+    openApp('/en/', 'Admin')
+    fireEvent.click(await screen.findByRole('button', { name: 'Add asset' }))
+    const panel = screen.getByRole('dialog')
+    const name = within(panel).getByLabelText('Name')
+    const cancel = within(panel).getByRole('button', { name: 'Cancel' })
+    fireEvent.change(name, { target: { value: 'Laptop' } })
+    fireEvent.click(cancel)
+    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
+    expect(name).toHaveValue('Laptop')
+    fireEvent.change(name, { target: { value: '' } })
+    fireEvent.click(cancel)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('asks only once before signing out with an unsaved asset', async () => {
+    openApp('/en/', 'Admin')
+    fireEvent.click(await screen.findByRole('button', { name: 'Add asset' }))
+    fireEvent.change(within(screen.getByRole('dialog')).getByLabelText('Name'), {
+      target: { value: 'Laptop' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Open user menu' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Discard changes' }))
+    await waitFor(() => expect(location.pathname).toBe('/en/login'))
+    expect(screen.queryByRole('button', { name: 'Keep editing' })).not.toBeInTheDocument()
+  })
+
+  it('keeps an unsaved asset without asking when the language changes', async () => {
+    openApp('/en/', 'Admin')
+    fireEvent.click(await screen.findByRole('button', { name: 'Add asset' }))
+    const name = within(screen.getByRole('dialog')).getByLabelText('Name')
+    fireEvent.change(name, { target: { value: 'Laptop' } })
+    fireEvent.click(screen.getByRole('button', { name: 'HU' }))
+    await waitFor(() => expect(location.pathname).toBe('/hu/'))
+    expect(screen.queryAllByRole('dialog')).toHaveLength(1)
+    expect(name).toHaveValue('Laptop')
+  })
+})

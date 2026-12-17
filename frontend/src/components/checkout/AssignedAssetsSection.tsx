@@ -1,10 +1,10 @@
+import { usePanelSearch } from '../../hooks/usePanelSearch'
 import { useMemo } from 'react'
-import { useSearchParams } from 'react-router-dom'
+
 import { useLanguage } from '../../context/LanguageContext'
 import type { CheckoutItem } from '../../types/checkout'
 import { getCheckoutWarning, WARNING_FILTERS } from '../../utils/checkoutDeadlines'
 import { matchesCheckoutSearch, sortCheckouts } from '../../utils/checkoutList'
-import { getStatusBadgeClass, getStatusLabel } from '../../utils/labels'
 import {
   getEnumSearchParam,
   getTextSearchParam,
@@ -13,7 +13,7 @@ import {
 } from '../../utils/searchParams'
 import { CheckoutCard } from './CheckoutCard'
 import { AssetCell } from '../shared/AssetCell'
-import { DateTimeValue } from '../shared/DateTimeValue'
+import { AssignmentActivity } from './AssignmentActivity'
 import { FilterPanel } from '../shared/FilterPanel'
 import { SortableHeading } from '../shared/SortableHeading'
 import { ViewSwitch } from '../shared/ViewSwitch'
@@ -41,7 +41,7 @@ export function AssignedAssetsSection({
   enableWarningFilter = false,
 }: AssignedAssetsSectionProps) {
   const { language, t } = useLanguage()
-  const [searchParams, setSearchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = usePanelSearch()
   const assetView = getEnumSearchParam(
     searchParams,
     `${queryKeyPrefix}-view`,
@@ -129,6 +129,8 @@ export function AssignedAssetsSection({
       )}
 
       <FilterPanel
+        active={Array.from(searchParams.keys()).some((key) => key.startsWith(queryKeyPrefix + '-'))}
+        filterCount={Number(enableWarningFilter && warningFilter !== 'all')}
         filteredCount={filteredItems.length}
         layout="checkout"
         onReset={resetFilters}
@@ -173,11 +175,21 @@ export function AssignedAssetsSection({
       ) : assetView === 'list' ? (
         <div className="data-list data-list--assigned-assets">
           <div className="data-list__header">
-            <span className="data-list__heading">{renderSortableHeading('asset', t.common.asset)}</span>
-            <span className="data-list__heading">{renderSortableHeading('serial', t.inventory.serial)}</span>
-            <span className="data-list__heading">{renderSortableHeading('status', t.common.status)}</span>
-            <span className="data-list__heading">{renderSortableHeading('checkedOutAt', t.checkouts.checkedOutAt)}</span>
-            <span className="data-list__heading">{renderSortableHeading('dueAt', t.checkouts.dueAt)}</span>
+            <span className="data-list__heading">
+              {renderSortableHeading('asset', t.common.asset)}
+            </span>
+            <span className="data-list__heading">
+              {renderSortableHeading('serial', t.inventory.serial)}
+            </span>
+            <span className="data-list__heading">
+              {renderSortableHeading('status', t.common.status)}
+            </span>
+            <span className="data-list__heading">
+              {renderSortableHeading('checkedOutAt', t.checkouts.checkedOutAt)}
+            </span>
+            <span className="data-list__heading">
+              {renderSortableHeading('dueAt', t.checkouts.dueAt)}
+            </span>
           </div>
 
           <div className="data-list__body">
@@ -193,42 +205,16 @@ export function AssignedAssetsSection({
                 >
                   <AssetCell
                     asset={checkout.equipment}
-                    secondaryText={checkout.equipment.category}
                     tertiaryText={checkout.note}
                     warning={warning}
                   />
 
-                  <div className="data-list__cell">
+                  <div className="data-list__cell assignment-serial">
                     <span className="data-list__mobile-label">{t.inventory.serial}</span>
                     <span className="data-list__value">{checkout.equipment.serialNumber}</span>
                   </div>
 
-                  <div className="data-list__cell">
-                    <span className="data-list__mobile-label">{t.common.status}</span>
-                    <div className="data-list__status-stack">
-                      <span className={getStatusBadgeClass(checkout.equipment.status)}>
-                        {getStatusLabel(checkout.equipment.status, language)}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="data-list__cell">
-                    <span className="data-list__mobile-label">{t.checkouts.checkedOutAt}</span>
-                    <span className="data-list__value">
-                      <DateTimeValue value={checkout.checkedOutAt} />
-                    </span>
-                  </div>
-
-                  <div className="data-list__cell">
-                    <span className="data-list__mobile-label">{t.checkouts.dueAt}</span>
-                    <span
-                      className={`data-list__value ${
-                        warning === 'overdue' ? 'data-list__value--danger' : ''
-                      }`}
-                    >
-                      <DateTimeValue value={checkout.dueAt} />
-                    </span>
-                  </div>
+                  <AssignmentActivity checkout={checkout} overdue={warning === 'overdue'} />
                 </article>
               )
             })}

@@ -1,0 +1,228 @@
+@media (min-width: 781px) {
+  .app-shell .navbar__links.signed {
+    margin-left: auto;
+    flex-wrap: nowrap;
+  }
+  .app-shell .navbar__cluster:has(.signed) {
+    gap: clamp(16px, 2.1vw, 32px);
+  }
+  .app-shell .navbar__session {
+    margin: 0;
+    padding-left: clamp(16px, 2.1vw, 32px);
+    border-left: 1px solid var(--border);
+  }
+}
+
+.app .work-panel:has(.profile-page) {
+  width: min(558px, 94vw);
+}
+.app > .profile-page {
+  max-width: 558px;
+  margin-inline: auto;
+}
+.app > .managed-user {
+  max-width: 940px;
+  margin-inline: auto;
+}
+.app > .profile-page .details-layout {
+  gap: 0;
+  background: var(--surface-solid);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: clamp(16px, 3vw, 24px);
+}
+.app > .profile-page .details-layout > article {
+  padding: 20px 0 0;
+  border: none;
+  box-shadow: none;
+}
+.assignments-title {
+  margin: 0 0 11px;
+  font-size: 17px;
+  line-height: 1.35;
+  font-weight: 650;
+  letter-spacing: -0.25px;
+  color: var(--text-primary);
+}
+
+.app .account-identity {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+  gap: 14px;
+}
+.account-identity .person {
+  display: flex;
+  gap: 14px;
+}
+.account-identity .initials {
+  width: 48px;
+  height: 48px;
+  font-size: 16px;
+  background: var(--tint);
+  color: var(--accent);
+}
+.account-identity .person-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 10px;
+}
+.account-identity strong {
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.4px;
+  line-height: 1.3;
+}
+.account-role {
+  font-size: 12px;
+  color: var(--ink-soft);
+  line-height: 1.3;
+  padding-left: 10px;
+  border-left: 1px solid var(--muted-edge);
+}
+.account-email {
+  flex-basis: 100%;
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+.app button.account-edit {
+  flex-shrink: 0;
+  gap: 7px;
+  padding: 0 14px;
+  min-height: 36px;
+}
+.account-edit svg {
+  width: 15px;
+  height: 15px;
+}
+.app .profile-page .details-layout,
+.app .managed-user .details-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+.app .profile-page .section-heading {
+  margin-bottom: 15px;
+}
+.app .profile-page .section-heading__title {
+  color: var(--text-primary);
+  font-size: 17px;
+  letter-spacing: -0.25px;
+}
+.profile-page .account-identity {
+  padding: 2px 0 20px;
+  border-bottom: 1px solid var(--border);
+}
+.app .managed-user {
+  gap: 20px;
+}
+.account-workspace {
+  display: grid;
+  min-width: 0;
+  gap: 18px;
+}
+.app .managed-user .details-layout > aside {
+  padding: 0;
+  border: none;
+}
+.app .managed-user .user-delete {
+  margin: 0;
+  padding: 15px 0 0;
+  align-items: center;
+  gap: 4px 14px;
+  grid-template-columns: 1fr auto;
+}
+.app .managed-user .user-delete__label {
+  color: var(--text-primary);
+  font-size: 14px;
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 600;
+}
+.app .managed-user .user-delete .profile-actions {
+  grid-area: 1 / 2 / span 2;
+  margin: 0;
+}
+.app .managed-user .user-delete button {
+  background: transparent;
+  color: var(--state-danger);
+  border: 1px solid var(--muted-edge);
+  box-shadow: none;
+}
+.app .managed-user .user-delete button:enabled:hover {
+  border-color: currentColor;
+  background: var(--error-soft);
+}
+.account-overview {
+  min-width: 0;
+  display: grid;
+  gap: 22px;
+  align-content: start;
+}
+@media (min-width: 600px) {
+  .app .profile-page .form-row,
+  .app .managed-user .form-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 780px) {
+  .app .account-identity {
+    gap: 10px;
+  }
+  .account-identity .person {
+    gap: 10px;
+  }
+  .account-identity strong {
+    font-size: 17px;
+  }
+  .account-identity .initials {
+    width: 39px;
+    height: 39px;
+    font-size: 14px;
+  }
+  .account-email {
+    font-size: 13px;
+  }
+  .app button.account-edit {
+    padding: 0 10px;
+    font-size: 13px;
+  }
+  .app .managed-user .user-delete {
+    grid-template-columns: 1fr;
+    gap: 7px;
+  }
+  .app .managed-user .user-delete .profile-actions {
+    grid-area: auto;
+  }
+}
+@media (max-width: 440px) {
+  .app .account-identity .person-copy {
+    display: grid;
+    gap: 3px;
+  }
+  .account-role {
+    border: 0;
+    padding: 0;
+    grid-row: 3;
+    color: var(--accent);
+    font-weight: 550;
+  }
+  .account-identity .person {
+    align-items: start;
+  }
+  .app .account-identity {
+    align-items: start;
+  }
+}
+@media (max-width: 375px) {
+  .app button.account-edit {
+    width: 38px;
+    min-height: 38px;
+    padding: 0;
+  }
+  .account-edit span {
+    display: none;
+  }
+}

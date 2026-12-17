@@ -49,8 +49,8 @@ export function ViewSwitch({ onChange, value }: ViewSwitchProps) {
       value={value}
       onChange={onChange}
       options={[
-        { value: 'cards', label: t.common.cardsView, icon: <CardsIcon /> },
         { value: 'list', label: t.common.listView, icon: <ListIcon /> },
+        { value: 'cards', label: t.common.cardsView, icon: <CardsIcon /> },
       ]}
     />
   )

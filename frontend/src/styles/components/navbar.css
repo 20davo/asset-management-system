@@ -76,6 +76,10 @@
   flex-direction: column;
   align-items: center;
   padding: 10px 12px;
+}
+
+.navbar__link,
+.account-name {
   color: var(--text-secondary);
   transition: color 0.2s ease;
 }
@@ -89,7 +93,8 @@
   font-weight: var(--weight-semibold);
 }
 
-.navbar__link:hover {
+.navbar__link:hover,
+.navbar__user-trigger:is(:hover, :focus-visible, [aria-expanded=true]) .account-name {
   color: var(--text-primary);
 }
 

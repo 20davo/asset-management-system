@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import { localizedPath, pathLanguage, storedLanguage, withoutLanguage } from '../utils/languagePath'
 import { login as loginRequest } from '../api/authApi'
 import type { AuthUser, LoginRequest } from '../types/auth'
 import { setForbiddenHandler, setUnauthorizedHandler } from '../api/client'
@@ -75,11 +76,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
     setUnauthorizedHandler(() => {
       clearSession()
 
-      if (typeof window === 'undefined' || window.location.pathname === '/login') {
+      if (typeof window === 'undefined' || withoutLanguage(window.location.pathname) === '/login') {
         return
       }
 
-      window.location.replace('/login?reason=session-expired')
+      const language = pathLanguage(window.location.pathname) ?? storedLanguage()
+      window.location.replace(localizedPath('/login?reason=session-expired', language))
     })
 
     return () => {
@@ -93,7 +95,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
         return
       }
 
-      window.location.replace('/?reason=forbidden')
+      const language = pathLanguage(window.location.pathname) ?? storedLanguage()
+      window.location.replace(localizedPath('/?reason=forbidden', language))
     })
 
     return () => {

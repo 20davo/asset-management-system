@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
-import { NavLink } from 'react-router-dom'
+import { useContext, useEffect, useRef, useState } from 'react'
+import { DraftContext } from '../../hooks/useUnsavedChanges'
+import { NavLink, useLocation } from 'react-router-dom'
 import { REGISTRATION_ENABLED } from '../../config/featureFlags'
 import { useAuth } from '../../context/AuthContext'
 import { useLanguage } from '../../context/LanguageContext'
@@ -12,13 +13,35 @@ interface NavItemProps {
 }
 
 function NavItem({ end, label, to }: NavItemProps) {
+  const { path } = useLanguage()
+  const symbols: Record<string, string> = {
+    '/': 'M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5M12 12v10M7.5 4.5l9 5',
+    '/users':
+      'M3 20v-1a5 5 0 015-5h3a5 5 0 015 5v1 M13 7a3.6 3.6 0 11-7.2 0 3.6 3.6 0 017.2 0 M17 4q6 3 0 6M18 14q4 1 4 6',
+    '/all-checkouts': 'M9 5H5v16h14V5h-4M9 3h6v4H9zM8 13l3 3 5-5',
+    '/my-items': 'M4 4h16v16H4zM8 12l3 3 5-6',
+  }
   return (
     <NavLink
-      to={to}
+      to={path(to)}
       end={end}
       data-text={label}
       className={({ isActive }) => `navbar__link ${isActive ? 'navbar__link--active' : ''}`}
     >
+      {symbols[to] && (
+        <svg
+          width="17"
+          height="17"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          strokeWidth="1.7"
+          strokeLinejoin="round"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path d={symbols[to]} />
+        </svg>
+      )}
       {label}
     </NavLink>
   )
@@ -43,31 +66,30 @@ const personIcon = (
 )
 
 function Navbar() {
+  const drafts = useContext(DraftContext)
+  const route = useLocation()
+  const [openedAt, setOpenedAt] = useState<string | null>(null)
+  const open = openedAt === route.key
+  const menuButton = useRef<HTMLButtonElement>(null)
   const { isAuthenticated, user, logout } = useAuth()
-  const { language, t } = useLanguage()
-  const [isUserMenuPinned, setIsUserMenuPinned] = useState(false)
-  const [isUserMenuHovered, setIsUserMenuHovered] = useState(false)
-  const [isUserMenuHoverSuppressed, setIsUserMenuHoverSuppressed] = useState(false)
+  const { language, t, path } = useLanguage()
+  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false)
   const userMenuRef = useRef<HTMLDivElement | null>(null)
-  const isUserMenuOpen =
-    isUserMenuPinned || (isUserMenuHovered && !isUserMenuHoverSuppressed)
 
   useEffect(() => {
-    if (!isUserMenuPinned) {
+    if (!isUserMenuOpen) {
       return
     }
 
     function handlePointerDown(event: MouseEvent) {
       if (!userMenuRef.current?.contains(event.target as Node)) {
-        setIsUserMenuPinned(false)
-        setIsUserMenuHoverSuppressed(false)
+        setIsUserMenuOpen(false)
       }
     }
 
     function handleEscape(event: KeyboardEvent) {
       if (event.key === 'Escape') {
-        setIsUserMenuPinned(false)
-        setIsUserMenuHoverSuppressed(false)
+        setIsUserMenuOpen(false)
       }
     }
 
@@ -78,25 +100,17 @@ function Navbar() {
       document.removeEventListener('mousedown', handlePointerDown)
       document.removeEventListener('keydown', handleEscape)
     }
-  }, [isUserMenuPinned])
+  }, [isUserMenuOpen])
 
   function closeUserMenu() {
-    setIsUserMenuPinned(false)
-    setIsUserMenuHovered(false)
-    setIsUserMenuHoverSuppressed(false)
+    setIsUserMenuOpen(false)
   }
 
   return (
     <header className="navbar-wrap">
       <nav className="navbar">
-        <NavLink to={isAuthenticated ? '/' : '/login'} className="navbar__brand">
-          <img
-            src="/favicon.svg"
-            alt=""
-            width={34}
-            height={34}
-            className="navbar__brand-mark"
-          />
+        <NavLink to={path(isAuthenticated ? '/' : '/login')} className="navbar__brand">
+          <img src="/favicon.svg" alt="" width={34} height={34} className="navbar__brand-mark" />
           <span className="navbar__brand-copy">
             <span className="navbar__brand-title">{t.appName}</span>
             <span className="navbar__brand-subtitle">{t.brandSubtitle}</span>
@@ -104,7 +118,48 @@ function Navbar() {
         </NavLink>
 
         <div className="navbar__cluster">
-          <div className="navbar__links">
+          {isAuthenticated && (
+            <button
+              type="button"
+              ref={menuButton}
+              className="mobile-nav"
+              aria-controls="app-navigation"
+              aria-expanded={open}
+              aria-label={t.nav.menu}
+              onClick={() => {
+                closeUserMenu()
+                setOpenedAt(open ? null : route.key)
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape') setOpenedAt(null)
+              }}
+            >
+              <svg
+                width="21"
+                height="21"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <path d={open ? 'M5 5l14 14M19 5 5 19' : 'M3 6h18M3 12h18M3 18h18'} />
+              </svg>
+            </button>
+          )}
+          <div
+            id="app-navigation"
+            className={
+              'navbar__links' + (open ? ' opened' : '') + (isAuthenticated ? ' signed' : '')
+            }
+            onClick={() => setOpenedAt(null)}
+            onKeyDown={(event) => {
+              if (open && event.key === 'Escape') {
+                setOpenedAt(null)
+                menuButton.current?.focus()
+              }
+            }}
+          >
             {isAuthenticated && user ? (
               <>
                 <NavItem to="/" end label={t.nav.inventory} />
@@ -124,44 +179,28 @@ function Navbar() {
 
           {isAuthenticated && user && (
             <div className="navbar__session">
-              <div
-                className="navbar__user-menu"
-                ref={userMenuRef}
-                onMouseEnter={() => {
-                  if (!isUserMenuHoverSuppressed) {
-                    setIsUserMenuHovered(true)
-                  }
-                }}
-                onMouseLeave={() => {
-                  setIsUserMenuHovered(false)
-                  setIsUserMenuHoverSuppressed(false)
-                }}
-              >
+              <div className="navbar__user-menu" ref={userMenuRef}>
                 <button
                   type="button"
                   className={`navbar__user-trigger ${
                     isUserMenuOpen ? 'navbar__user-trigger--open' : ''
                   }`}
                   onClick={() => {
-                    if (isUserMenuPinned) {
-                      setIsUserMenuPinned(false)
-                      setIsUserMenuHovered(false)
-                      setIsUserMenuHoverSuppressed(true)
-                      return
-                    }
-
-                    setIsUserMenuPinned(true)
-                    setIsUserMenuHovered(true)
-                    setIsUserMenuHoverSuppressed(true)
+                    setOpenedAt(null)
+                    setIsUserMenuOpen((current) => !current)
                   }}
                   aria-expanded={isUserMenuOpen}
-                  aria-label={
-                    isUserMenuOpen ? t.nav.closeUserMenu : t.nav.openUserMenu
-                  }
+                  aria-label={isUserMenuOpen ? t.nav.closeUserMenu : t.nav.openUserMenu}
                 >
                   <span className="navbar__user-icon" aria-hidden="true">
-                    {personIcon}
+                    {user.name
+                      .split(' ')
+                      .map((n) => n[0])
+                      .join('')
+                      .slice(0, 2)
+                      .toUpperCase() || personIcon}
                   </span>
+                  <span className="account-name">{user.name}</span>
                 </button>
 
                 {isUserMenuOpen && (
@@ -185,7 +224,8 @@ function Navbar() {
 
                     <div className="navbar__menu-links">
                       <NavLink
-                        to="/profile"
+                        to={path('/profile')}
+                        state={{ list: route.pathname + route.search }}
                         className={({ isActive }) =>
                           `navbar__menu-link ${isActive ? 'navbar__menu-link--active' : ''}`
                         }
@@ -198,7 +238,8 @@ function Navbar() {
                       </NavLink>
 
                       <NavLink
-                        to="/settings"
+                        to={path('/settings')}
+                        state={{ list: route.pathname + route.search, returnKey: route.key }}
                         className={({ isActive }) =>
                           `navbar__menu-link ${isActive ? 'navbar__menu-link--active' : ''}`
                         }
@@ -231,7 +272,8 @@ function Navbar() {
                       className="navbar__dropdown-logout"
                       onClick={() => {
                         closeUserMenu()
-                        logout()
+                        if (drafts?.count) drafts.ask(logout)
+                        else logout()
                       }}
                     >
                       <span className="navbar__dropdown-logout-icon" aria-hidden="true">

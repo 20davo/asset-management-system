@@ -1,10 +1,11 @@
-import { Link } from 'react-router-dom'
+import { usePanelState } from '../../hooks/usePanelState'
+import { Link, useNavigate } from 'react-router-dom'
 import { useLanguage } from '../../context/LanguageContext'
 import type { CheckoutItem } from '../../types/checkout'
 import { getCheckoutWarning } from '../../utils/checkoutDeadlines'
-import { formatDate } from '../../utils/dates'
+import { DateTimeValue } from '../shared/DateTimeValue'
 import { getStatusBadgeClass, getStatusLabel } from '../../utils/labels'
-import { Icon } from '../shared/Icon'
+import { AssignmentNote } from '../shared/AssignmentNote'
 import { ProtectedAssetImage } from '../media/ProtectedAssetImage'
 import { DeadlineFlag } from '../shared/DeadlineFlag'
 
@@ -14,20 +15,24 @@ interface CheckoutCardProps {
   showUser?: boolean
 }
 
-export function CheckoutCard({ checkout, showReturned = false, showUser = false }: CheckoutCardProps) {
-  const { language, t } = useLanguage()
+export function CheckoutCard({
+  checkout,
+  showReturned = false,
+  showUser = false,
+}: CheckoutCardProps) {
+  const { language, t, path } = useLanguage()
+  const state = usePanelState()
+  const navigate = useNavigate()
   const { equipment } = checkout
   const warning = getCheckoutWarning(checkout.dueAt, checkout.returnedAt)
-  const toneClass =
-    warning === 'overdue'
-      ? ' details-identity--overdue'
-      : warning === 'dueSoon'
-        ? ' details-identity--due-soon'
-        : ''
-
   return (
     <article
-      className={`section-card details-identity details-identity--with-aside asset-card${toneClass}`}
+      onClick={(event) => {
+        if (!(event.target as Element).closest('a,button') && !window.getSelection()?.toString()) {
+          navigate(path('/equipment/' + equipment.id), { state })
+        }
+      }}
+      className="section-card details-identity details-identity--with-aside asset-card"
     >
       <div className="details-identity__media">
         <ProtectedAssetImage
@@ -43,14 +48,10 @@ export function CheckoutCard({ checkout, showReturned = false, showUser = false 
         <div className="details-identity__top">
           <div className="details-identity__heading">
             <div className="details-identity__title-row">
-              <Link to={`/equipment/${equipment.id}`} className="context-link">
+              <Link state={state} to={path(`/equipment/${equipment.id}`)} className="context-link">
                 <h3 className="asset-card__title context-link__primary">{equipment.name}</h3>
               </Link>
-              {warning && <DeadlineFlag warning={warning} />}
             </div>
-            <span className="details-identity__meta">
-              {equipment.category} SN {equipment.serialNumber}
-            </span>
           </div>
 
           <div className="details-identity__side">
@@ -60,41 +61,56 @@ export function CheckoutCard({ checkout, showReturned = false, showUser = false 
           </div>
         </div>
 
-        {checkout.note && (
-          <p className="details-timeline__note asset-card__note" title={t.checkouts.note}>
-            <Icon kind="note" />
-            <span>{checkout.note}</span>
-          </p>
-        )}
+        {checkout.note && <AssignmentNote text={checkout.note} />}
       </div>
 
       <div className="details-identity__props">
         <dl className="details-props__list">
           {showUser && (
             <div>
-              <dt>{t.common.user}</dt>
+              <dt>{t.details.activeUserLabel}</dt>
               <dd>
-                <Link to={`/users/${checkout.user.id}`} className="context-link">
+                <Link
+                  state={state}
+                  to={path(`/users/${checkout.user.id}`)}
+                  className="context-link"
+                >
                   {checkout.user.name}
                 </Link>
               </dd>
             </div>
           )}
           <div>
-            <dt>{t.checkouts.checkedOutAt}</dt>
-            <dd>{formatDate(checkout.checkedOutAt, language)}</dd>
+            <dt>{t.details.category}</dt>
+            <dd>{equipment.category}</dd>
           </div>
           <div>
-            <dt>{t.checkouts.dueAt}</dt>
-            <dd>{formatDate(checkout.dueAt, language)}</dd>
+            <dt>{t.details.serial}</dt>
+            <dd className="asset-serial">{equipment.serialNumber}</dd>
+          </div>
+          <div>
+            <dt>{t.checkouts.checkedOutAt}</dt>
+            <dd>
+              <DateTimeValue value={checkout.checkedOutAt} />
+            </dd>
+          </div>
+          <div>
+            <dt>{warning ? <DeadlineFlag warning={warning} /> : t.checkouts.dueAt}</dt>
+            <dd>
+              <DateTimeValue value={checkout.dueAt} />
+            </dd>
           </div>
           {showReturned && (
-            <div>
+            <div
+              className={showUser && !checkout.returnedAt ? 'assignment-not-returned' : undefined}
+            >
               <dt>{t.checkouts.returnedAt}</dt>
               <dd>
-                {checkout.returnedAt
-                  ? formatDate(checkout.returnedAt, language)
-                  : t.checkouts.notClosed}
+                {checkout.returnedAt ? (
+                  <DateTimeValue value={checkout.returnedAt} />
+                ) : (
+                  t.checkouts.notClosed
+                )}
               </dd>
             </div>
           )}
