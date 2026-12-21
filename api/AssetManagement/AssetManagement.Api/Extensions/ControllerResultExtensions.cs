@@ -24,6 +24,7 @@ namespace AssetManagement.Api.Extensions
                 ServiceResultStatus.Forbidden => string.IsNullOrWhiteSpace(result.Code)
                     ? controller.Forbid()
                     : controller.StatusCode(StatusCodes.Status403Forbidden, ApiResponse.Create(result.Code, result.Message)),
+                ServiceResultStatus.Conflict => controller.Conflict(ApiResponse.Create(result.Code, result.Message)),
                 _ => controller.BadRequest(ApiResponse.Create(result.Code, result.Message))
             };
         }

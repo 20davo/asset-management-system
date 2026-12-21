@@ -7,7 +7,8 @@ namespace AssetManagement.Api.Services
         BadRequest,
         NotFound,
         Unauthorized,
-        Forbidden
+        Forbidden,
+        Conflict
     }
 
     public sealed class ServiceResult
@@ -61,6 +62,14 @@ namespace AssetManagement.Api.Services
         public static ServiceResult Forbidden()
         {
             return new ServiceResult { Status = ServiceResultStatus.Forbidden };
+        }
+
+        public static ServiceResult Conflict()
+        {
+            return Failure(
+                ServiceResultStatus.Conflict,
+                "common.dataChanged",
+                "The data has changed in the meantime. Refresh the page and try again.");
         }
 
         private static ServiceResult Failure(ServiceResultStatus status, string code, string message)

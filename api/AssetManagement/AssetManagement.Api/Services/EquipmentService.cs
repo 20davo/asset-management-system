@@ -185,6 +185,11 @@ namespace AssetManagement.Api.Services
                 _imageService.DeleteImageFile(nextImageUrl == previousImageUrl ? null : nextImageUrl);
                 return ServiceResult.BadRequest("equipment.serialUsedByOtherAsset", "Another asset already uses this serial number.");
             }
+            catch (DbUpdateException exception) when (DatabaseErrors.IsConflict(exception))
+            {
+                _imageService.DeleteImageFile(nextImageUrl == previousImageUrl ? null : nextImageUrl);
+                return ServiceResult.Conflict();
+            }
 
             if (dto.Image != null || (dto.RemoveImage && dto.Image == null))
             {
@@ -214,9 +219,18 @@ namespace AssetManagement.Api.Services
                 return ServiceResult.BadRequest("equipment.deleteActiveCheckoutBlocked", "This asset cannot be deleted while it is checked out.");
             }
 
-            _imageService.DeleteImageFile(equipment.ImageUrl);
             _context.Equipments.Remove(equipment);
-            await _context.SaveChangesAsync();
+
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateException exception) when (DatabaseErrors.IsConflict(exception))
+            {
+                return ServiceResult.Conflict();
+            }
+
+            _imageService.DeleteImageFile(equipment.ImageUrl);
 
             return ServiceResult.Success(
                 "equipment.deleted",
@@ -286,6 +300,10 @@ namespace AssetManagement.Api.Services
             {
                 return ServiceResult.BadRequest("equipment.notAvailableForCheckout", "This asset is not currently available for assignment.");
             }
+            catch (DbUpdateException exception) when (DatabaseErrors.IsConflict(exception))
+            {
+                return ServiceResult.Conflict();
+            }
 
             return ServiceResult.Success(
                 isAdmin ? "equipment.assigned" : "equipment.checkedOut",
@@ -339,7 +357,14 @@ namespace AssetManagement.Api.Services
             equipment.Status = EquipmentStatus.Available;
             equipment.MaintenanceByUserId = null;
 
-            await _context.SaveChangesAsync();
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateException exception) when (DatabaseErrors.IsConflict(exception))
+            {
+                return ServiceResult.Conflict();
+            }
 
             return ServiceResult.Success(
                 "equipment.returned",
@@ -377,7 +402,15 @@ namespace AssetManagement.Api.Services
 
             equipment.Status = EquipmentStatus.Maintenance;
             equipment.MaintenanceByUserId = userId;
-            await _context.SaveChangesAsync();
+
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateException exception) when (DatabaseErrors.IsConflict(exception))
+            {
+                return ServiceResult.Conflict();
+            }
 
             return ServiceResult.Success(
                 "equipment.maintenanceMarked",
@@ -401,7 +434,15 @@ namespace AssetManagement.Api.Services
 
             equipment.Status = EquipmentStatus.Available;
             equipment.MaintenanceByUserId = null;
-            await _context.SaveChangesAsync();
+
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateException exception) when (DatabaseErrors.IsConflict(exception))
+            {
+                return ServiceResult.Conflict();
+            }
 
             return ServiceResult.Success(
                 "equipment.availableMarked",

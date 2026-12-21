@@ -188,7 +188,15 @@ namespace AssetManagement.Api.Services
 
             _context.Users.Remove(user);
 
-            await _context.SaveChangesAsync();
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateException exception) when (DatabaseErrors.IsConflict(exception))
+            {
+                return ServiceResult.Conflict();
+            }
+
             await transaction.CommitAsync();
 
             return ServiceResult.Success("user.deleted", "User and related records deleted.");

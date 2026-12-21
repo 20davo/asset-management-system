@@ -10,5 +10,12 @@ namespace AssetManagement.Api.Data
             return exception.InnerException is PostgresException postgresException
                 && postgresException.SqlState == PostgresErrorCodes.UniqueViolation;
         }
+
+        public static bool IsConflict(DbUpdateException exception)
+        {
+            return exception is DbUpdateConcurrencyException
+                || (exception.InnerException is PostgresException postgresException
+                    && postgresException.SqlState == PostgresErrorCodes.ForeignKeyViolation);
+        }
     }
 }

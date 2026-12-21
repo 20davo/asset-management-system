@@ -40,6 +40,11 @@ namespace AssetManagement.Api.Data
                     .HasIndex(c => c.EquipmentId, "IX_Checkouts_ActiveEquipment")
                     .IsUnique()
                     .HasFilter("\"ReturnedAt\" IS NULL");
+
+                // Maps to the built-in xmin column of PostgreSQL.
+                modelBuilder.Entity<Equipment>()
+                    .Property<uint>("Version")
+                    .IsRowVersion();
             }
 
             modelBuilder.Entity<Equipment>()

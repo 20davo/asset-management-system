@@ -1,6 +1,10 @@
 import type { Language } from '../context/LanguageContext'
 
 const apiMessages = {
+  'common.dataChanged': {
+    en: 'The data has changed in the meantime. Refresh the page and try again.',
+    hu: 'Az adatok időközben megváltoztak. Frissítsd az oldalt, és próbáld újra.',
+  },
   'auth.registrationDisabled': {
     en: 'Sign-up is disabled in this environment.',
     hu: 'Az új felhasználói regisztráció ebben a környezetben le van tiltva.',
