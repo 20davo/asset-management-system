@@ -49,6 +49,15 @@ const assignment = {
 
 const userData = { '/users/2': user, '/checkout/user/2': [], '/checkout': [] }
 
+const availableDetails = {
+  ...asset,
+  status: 'Available',
+  checkouts: [],
+  canReturn: false,
+  isCheckedOutByCurrentUser: false,
+  totalCheckoutCount: 0,
+}
+
 let router: ReturnType<typeof createBrowserRouter>
 function openApp(path: string, role?: UserRole, data: Record<string, unknown> = {}) {
   if (role) {
@@ -263,6 +272,31 @@ describe('App navigation', () => {
     await waitFor(() => expect(location.pathname).toBe('/hu/'))
     expect(screen.queryAllByRole('dialog')).toHaveLength(1)
     expect(name).toHaveValue('Laptop')
+  })
+
+  it('blocks every asset action while an assignment is saved and when the reload fails', async () => {
+    const get = openApp('/en/equipment/7', 'Admin', { '/equipment/7': availableDetails })
+    let finish: (response: unknown) => void = () => {}
+    vi.spyOn(api, 'post').mockReturnValue(new Promise((resolve) => (finish = resolve)))
+    const confirm = await screen.findByRole('button', { name: 'Confirm' })
+    await waitFor(() => expect(confirm).toBeEnabled())
+    fireEvent.click(confirm)
+    expect(screen.getByRole('button', { name: 'Move to maintenance' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Edit' })).toBeDisabled()
+
+    get.mockRejectedValue(new Error('Unavailable'))
+    finish({ data: { code: 'equipment.assigned' } })
+    await screen.findByText(/The change was saved/)
+    expect(screen.getByText('Asset assigned successfully.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Confirm' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Move to maintenance' })).not.toBeInTheDocument()
+  })
+
+  it('reports a failed user list instead of an empty one', async () => {
+    openApp('/en/equipment/7', 'Admin', { '/equipment/7': availableDetails, '/users': null })
+    const select = await screen.findByLabelText('User')
+    await waitFor(() => expect(select).toHaveTextContent('Could not load users.'))
+    expect(screen.getByRole('button', { name: 'Confirm' })).toBeDisabled()
   })
 
   it('keeps unsaved user edits when the language changes', async () => {

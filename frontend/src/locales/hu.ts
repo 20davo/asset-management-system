@@ -264,6 +264,8 @@ export const hu = {
       unassigned: 'Nincs kiadva',
       lastEvent: 'Utolsó esemény',
       loadError: 'Nem sikerült betölteni az eszköz adatait.',
+      refreshError:
+        'A módosítás mentve, de a friss adatokat nem sikerült betölteni. Frissítsd az oldalt.',
       loading: 'Eszközadatok betöltése...',
       notFound: 'Az eszköz nem található.',
       missingId: 'Hiányzó eszközazonosító.',

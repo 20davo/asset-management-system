@@ -3,6 +3,7 @@ import type { EquipmentStatus } from '../../types/equipment'
 import { Icon } from '../shared/Icon'
 
 interface EquipmentStatusButtonProps {
+  disabled?: boolean
   isBusy: boolean
   onMarkAvailable: () => void
   onMarkMaintenance: () => void
@@ -10,6 +11,7 @@ interface EquipmentStatusButtonProps {
 }
 
 export function EquipmentStatusButton({
+  disabled = false,
   isBusy,
   onMarkAvailable,
   onMarkMaintenance,
@@ -29,7 +31,7 @@ export function EquipmentStatusButton({
       type="button"
       className={`button-secondary button-icon button-icon--${kind}`}
       onClick={kind === 'maintenance' ? onMarkMaintenance : onMarkAvailable}
-      disabled={isBusy}
+      disabled={disabled || isBusy}
       title={label}
       aria-label={label}
     >

@@ -264,6 +264,7 @@ export const en = {
       unassigned: 'No one',
       lastEvent: 'Last activity',
       loadError: 'Could not load asset details.',
+      refreshError: 'The change was saved, but the new data could not be loaded. Refresh the page.',
       loading: 'Loading asset details...',
       notFound: 'Asset not found.',
       missingId: 'Missing asset identifier.',

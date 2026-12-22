@@ -68,11 +68,14 @@ function EquipmentDetailsPage({ onDataChange }: { onDataChange?: () => void }) {
   const [equipment, setEquipment] = useState<EquipmentDetails | null>(null)
   const [ownCheckouts, setOwnCheckouts] = useState<CheckoutHistoryItem[] | null>([])
   const [assignableUsers, setAssignableUsers] = useState<ManagedUser[]>([])
+  const [usersStatus, setUsersStatus] = useState<'loading' | 'ready' | 'failed'>('loading')
   const [isLoading, setIsLoading] = useState(true)
   const [errorMessage, setErrorMessage] = useState('')
   const [successMessage, setSuccessMessage] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isStatusSubmitting, setIsStatusSubmitting] = useState(false)
+  const isBusy = isSubmitting || isStatusSubmitting
+  const [isOutdated, setIsOutdated] = useState(false)
 
   const [defaultDueAt, setDefaultDueAt] = useState(() =>
     formatDateTimeLocal(new Date(Date.now() + 86400000)),
@@ -87,12 +90,22 @@ function EquipmentDetailsPage({ onDataChange }: { onDataChange?: () => void }) {
 
   const [returnNote, setReturnNote] = useState('')
   const defaultUser = assignableUsers[0]?.id.toString() ?? ''
+  const availableAction =
+    !equipment || isOutdated
+      ? null
+      : equipment.status === 'Available'
+        ? 'checkout'
+        : equipment.canReturn
+          ? 'return'
+          : null
   useUnsavedChanges(
-    returnNote !== '' ||
-      checkoutForm.note !== '' ||
-      dueMode !== 'date' ||
-      checkoutForm.dueAt !== defaultDueAt ||
-      checkoutForm.assignedUserId !== defaultUser,
+    availableAction === 'return'
+      ? returnNote !== ''
+      : availableAction === 'checkout' &&
+          (checkoutForm.note !== '' ||
+            dueMode !== 'date' ||
+            checkoutForm.dueAt !== defaultDueAt ||
+            checkoutForm.assignedUserId !== defaultUser),
   )
   const [isEditing, setIsEditing] = useState(false)
   const [categories, setCategories] = useState<string[]>([])
@@ -106,7 +119,7 @@ function EquipmentDetailsPage({ onDataChange }: { onDataChange?: () => void }) {
     onError: setErrorMessage,
   })
 
-  const loadEquipmentDetails = useCallback(async () => {
+  const loadEquipmentDetails = useCallback(async (afterChange = false) => {
     if (!id) {
       setErrorMessage(t.details.missingId)
       setIsLoading(false)
@@ -122,12 +135,18 @@ function EquipmentDetailsPage({ onDataChange }: { onDataChange?: () => void }) {
       ])
       setEquipment(data)
       setOwnCheckouts(myCheckouts && toOwnHistory(myCheckouts, data.id))
+      setIsOutdated(false)
     } catch (error: unknown) {
-      setErrorMessage(getApiErrorMessage(error, t.details.loadError, language))
+      if (afterChange) {
+        setIsOutdated(true)
+        setErrorMessage(t.details.refreshError)
+      } else {
+        setErrorMessage(getApiErrorMessage(error, t.details.loadError, language))
+      }
     } finally {
       setIsLoading(false)
     }
-  }, [id, isAdminUser, language, t.details.loadError, t.details.missingId])
+  }, [id, isAdminUser, language, t.details.loadError, t.details.missingId, t.details.refreshError])
 
   useEffect(() => {
     void loadEquipmentDetails()
@@ -157,8 +176,10 @@ function EquipmentDetailsPage({ onDataChange }: { onDataChange?: () => void }) {
           ...prev,
           assignedUserId: eligibleUsers[0]?.id ? String(eligibleUsers[0].id) : '',
         }))
+        setUsersStatus('ready')
       } catch {
         setAssignableUsers([])
+        setUsersStatus('failed')
       }
     }
 
@@ -167,7 +188,7 @@ function EquipmentDetailsPage({ onDataChange }: { onDataChange?: () => void }) {
 
   async function refreshAfterChange() {
     onDataChange?.()
-    await loadEquipmentDetails()
+    await loadEquipmentDetails(true)
   }
 
   async function handleCheckoutSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -349,8 +370,6 @@ function EquipmentDetailsPage({ onDataChange }: { onDataChange?: () => void }) {
     return <FeedbackMessage persistent type="error" message={t.details.notFound} />
   }
 
-  const canCheckoutNow = equipment.status === 'Available'
-  const canReturnNow = equipment.canReturn
   const latestCheckoutEntry = equipment.checkouts[0]
   const activeCheckoutEntry = equipment.checkouts.find((checkout) => !checkout.returnedAt)
   const activeCheckoutUserName =
@@ -366,15 +385,16 @@ function EquipmentDetailsPage({ onDataChange }: { onDataChange?: () => void }) {
   const warning: CheckoutWarning | null = canSeeActiveCheckoutDetails
     ? getCheckoutWarning(activeCheckoutDueAt, null)
     : null
-  const actionKind = isEditing ? null : canCheckoutNow ? 'checkout' : canReturnNow ? 'return' : null
+  const actionKind = isEditing ? null : availableAction
 
   const tools =
-    isAdminUser && !isEditing ? (
+    isAdminUser && !isEditing && !isOutdated ? (
       <>
         <button
           type="button"
           className="button-icon"
           onClick={() => startEdit(equipment)}
+          disabled={isBusy}
           title={t.inventory.edit}
           aria-label={t.inventory.edit}
         >
@@ -382,6 +402,7 @@ function EquipmentDetailsPage({ onDataChange }: { onDataChange?: () => void }) {
         </button>
 
         <EquipmentStatusButton
+          disabled={isSubmitting}
           isBusy={isStatusSubmitting}
           onMarkAvailable={handleMarkAvailable}
           onMarkMaintenance={handleMarkMaintenance}
@@ -464,7 +485,13 @@ function EquipmentDetailsPage({ onDataChange }: { onDataChange?: () => void }) {
                 disabled={assignableUsers.length === 0}
               >
                 {assignableUsers.length === 0 ? (
-                  <option value="">{t.details.noAssignableUsers}</option>
+                  <option value="">
+                    {usersStatus === 'loading'
+                      ? t.users.loading
+                      : usersStatus === 'failed'
+                        ? t.users.loadError
+                        : t.details.noAssignableUsers}
+                  </option>
                 ) : (
                   assignableUsers.map((candidate) => (
                     <option key={candidate.id} value={candidate.id}>
@@ -535,7 +562,7 @@ function EquipmentDetailsPage({ onDataChange }: { onDataChange?: () => void }) {
           <button
             type="submit"
             className="form-submit"
-            disabled={isSubmitting || (isAdminUser && assignableUsers.length === 0)}
+            disabled={isBusy || (isAdminUser && assignableUsers.length === 0)}
           >
             {isSubmitting ? t.common.saveInProgress : t.details.confirm}
           </button>
@@ -553,7 +580,7 @@ function EquipmentDetailsPage({ onDataChange }: { onDataChange?: () => void }) {
             />
           </div>
 
-          <button type="submit" className="form-submit" disabled={isSubmitting}>
+          <button type="submit" className="form-submit" disabled={isBusy}>
             {isSubmitting ? t.common.saveInProgress : t.details.confirm}
           </button>
         </form>
