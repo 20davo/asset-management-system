@@ -20,6 +20,9 @@ namespace AssetManagement.Api.Services
 
     public class AuthService : IAuthService
     {
+        // BCrypt ignores everything after 72 bytes.
+        private const int MaxPasswordBytes = 72;
+
         private readonly AppDbContext _context;
         private readonly IConfiguration _configuration;
         private readonly IDemoAccountPolicy _demoAccountPolicy;
@@ -48,6 +51,11 @@ namespace AssetManagement.Api.Services
             if (!IsValidEmail(normalizedEmail))
             {
                 return ServiceResult.BadRequest("auth.invalidEmail", "Please enter a valid email address.");
+            }
+
+            if (IsPasswordTooLong(dto.Password))
+            {
+                return PasswordTooLong();
             }
 
             var emailExists = await _context.Users
@@ -147,6 +155,11 @@ namespace AssetManagement.Api.Services
                 return ServiceResult.BadRequest("auth.passwordUnchanged", "The new password cannot be the same as the current password.");
             }
 
+            if (IsPasswordTooLong(dto.NewPassword))
+            {
+                return PasswordTooLong();
+            }
+
             user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.NewPassword);
             user.TokenVersion++;
 
@@ -183,6 +196,18 @@ namespace AssetManagement.Api.Services
             );
 
             return new JwtSecurityTokenHandler().WriteToken(token);
+        }
+
+        private static bool IsPasswordTooLong(string password)
+        {
+            return Encoding.UTF8.GetByteCount(password) > MaxPasswordBytes;
+        }
+
+        private static ServiceResult PasswordTooLong()
+        {
+            return ServiceResult.BadRequest(
+                "auth.passwordTooLong",
+                "The password is too long. The limit is 72 characters, and accented letters count as two.");
         }
 
         private static bool IsValidEmail(string email)

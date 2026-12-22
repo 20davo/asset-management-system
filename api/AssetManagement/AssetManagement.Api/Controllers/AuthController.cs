@@ -19,6 +19,7 @@ namespace AssetManagement.Api.Controllers
         }
 
         [HttpPost("register")]
+        [EnableRateLimiting("AuthPolicy")]
         public async Task<IActionResult> Register(RegisterDto dto)
         {
             return this.ToActionResult(await _authService.RegisterAsync(dto));

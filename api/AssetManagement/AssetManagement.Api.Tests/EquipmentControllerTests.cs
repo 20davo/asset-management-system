@@ -87,6 +87,28 @@ public class EquipmentControllerTests
         Assert.Equal(EquipmentStatus.Available, equipment.Status);
     }
 
+    [Theory]
+    [InlineData(UserRoles.User, false)]
+    [InlineData(UserRoles.Admin, true)]
+    public async Task CheckoutEquipment_WhenDueDateIsOverThirtyDays_IsOnlyAllowedForAdmin(string role, bool allowed)
+    {
+        await using var context = TestSupport.CreateDbContext();
+        context.Users.AddRange(CreateUser(1, role), CreateUser(2));
+        context.Equipments.Add(CreateEquipment(10));
+        await context.SaveChangesAsync();
+
+        var controller = TestSupport.CreateEquipmentController(context);
+        TestSupport.SignIn(controller, 1, role);
+
+        await controller.CheckoutEquipment(10, new CreateCheckoutDto
+        {
+            AssignedUserId = 2,
+            DueAt = DateTime.UtcNow.AddDays(31)
+        });
+
+        Assert.Equal(allowed, await context.Checkouts.AnyAsync());
+    }
+
     [Fact]
     public async Task CheckoutEquipment_WhenRegularUserChecksOutAvailableAsset_CreatesCheckoutForCurrentUser()
     {

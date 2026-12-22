@@ -97,6 +97,17 @@ namespace AssetManagement.Api.Services
                 }
             }
 
+            if (user.Role != UserRoles.Admin && normalizedRole == UserRoles.Admin)
+            {
+                var hasActiveCheckout = await _context.Checkouts
+                    .AnyAsync(checkout => checkout.UserId == id && checkout.ReturnedAt == null);
+
+                if (hasActiveCheckout)
+                {
+                    return ServiceResult.BadRequest("user.activeAssetsRoleBlocked", "This user cannot become an admin before returning all assets.");
+                }
+            }
+
             user.Name = normalizedName;
             user.Email = normalizedEmail;
             user.Role = normalizedRole;

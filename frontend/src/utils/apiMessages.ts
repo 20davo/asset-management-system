@@ -49,6 +49,10 @@ const apiMessages = {
     en: 'The new password cannot be the same as the current password.',
     hu: 'Az új jelszó nem lehet ugyanaz, mint a jelenlegi.',
   },
+  'auth.passwordTooLong': {
+    en: 'The password is too long. The limit is 72 characters, and accented letters count as two.',
+    hu: 'A jelszó túl hosszú. Legfeljebb 72 karakter lehet, és az ékezetes betű kettőnek számít.',
+  },
   'auth.passwordUpdated': {
     en: 'Password updated successfully.',
     hu: 'A jelszó sikeresen frissítve.',
@@ -112,6 +116,10 @@ const apiMessages = {
   'equipment.dueDateMustBeFuture': {
     en: 'The due date must be in the future.',
     hu: 'A határidőnek jövőbeli dátumnak kell lennie.',
+  },
+  'equipment.dueDateTooFar': {
+    en: 'The due date can be at most 30 days from now.',
+    hu: 'A határidő legfeljebb 30 nap múlva lehet.',
   },
   'equipment.notAvailableForCheckout': {
     en: 'This asset is not currently available for assignment.',
@@ -196,6 +204,10 @@ const apiMessages = {
   'user.lastAdminRoleBlocked': {
     en: 'The last admin role cannot be removed.',
     hu: 'Az utolsó admin jogosultsága nem vehető el.',
+  },
+  'user.activeAssetsRoleBlocked': {
+    en: 'This user cannot become an admin before returning all assets.',
+    hu: 'A felhasználó nem lehet admin, amíg van nála eszköz.',
   },
   'user.selfDeleteBlocked': {
     en: 'You cannot delete your own account here.',

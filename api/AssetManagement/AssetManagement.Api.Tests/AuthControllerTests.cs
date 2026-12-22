@@ -56,6 +56,25 @@ public class AuthControllerTests
     }
 
     [Fact]
+    public async Task Register_WhenPasswordIsOver72Bytes_ReturnsBadRequest()
+    {
+        await using var context = TestSupport.CreateDbContext();
+        var configuration = TestSupport.CreateConfiguration(
+            new KeyValuePair<string, string?>("Registration:Enabled", "true"));
+        var controller = TestSupport.CreateAuthController(context, configuration);
+
+        var result = await controller.Register(new RegisterDto
+        {
+            Name = "New User",
+            Email = "new.user@example.com",
+            Password = new string('\u00e1', 37)
+        });
+
+        Assert.IsType<BadRequestObjectResult>(result);
+        Assert.Empty(await context.Users.ToListAsync());
+    }
+
+    [Fact]
     public async Task ChangePassword_WithValidRequest_BumpsTokenVersionAndReturnsFreshToken()
     {
         await using var context = TestSupport.CreateDbContext();

@@ -9,11 +9,11 @@ namespace AssetManagement.Api.Dtos
         public string CurrentPassword { get; set; } = string.Empty;
 
         [Required]
-        [StringLength(100, MinimumLength = 6)]
+        [MinLength(6)]
         public string NewPassword { get; set; } = string.Empty;
 
         [Required]
-        [StringLength(100, MinimumLength = 6)]
+        [MinLength(6)]
         public string ConfirmNewPassword { get; set; } = string.Empty;
     }
 }

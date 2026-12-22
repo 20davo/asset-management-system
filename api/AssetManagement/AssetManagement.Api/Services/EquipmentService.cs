@@ -23,6 +23,8 @@ namespace AssetManagement.Api.Services
 
     public class EquipmentService : IEquipmentService
     {
+        private const int MaxLoanDays = 30;
+
         private readonly AppDbContext _context;
         private readonly IEquipmentImageService _imageService;
 
@@ -266,9 +268,18 @@ namespace AssetManagement.Api.Services
 
             var isAdmin = user.FindFirst(ClaimTypes.Role)?.Value == UserRoles.Admin;
 
-            if (dto.DueAt <= DateTime.UtcNow)
+            var now = DateTime.UtcNow;
+            var dueAt = ToUtc(dto.DueAt);
+
+            if (dueAt <= now)
             {
                 return ServiceResult.BadRequest("equipment.dueDateMustBeFuture", "The due date must be in the future.");
+            }
+
+            // 30 calendar days are one hour longer when daylight saving time ends.
+            if (!isAdmin && dueAt > now.AddDays(MaxLoanDays).AddHours(1))
+            {
+                return ServiceResult.BadRequest("equipment.dueDateTooFar", "The due date can be at most 30 days from now.");
             }
 
             if (equipment.Status != EquipmentStatus.Available)
@@ -294,9 +305,9 @@ namespace AssetManagement.Api.Services
             {
                 EquipmentId = equipment.Id,
                 UserId = targetUserId,
-                DueAt = dto.DueAt,
+                DueAt = dueAt,
                 Note = string.IsNullOrWhiteSpace(dto.Note) ? null : dto.Note.Trim(),
-                CheckedOutAt = DateTime.UtcNow
+                CheckedOutAt = now
             };
 
             _context.Checkouts.Add(checkout);
@@ -490,6 +501,14 @@ namespace AssetManagement.Api.Services
             }
 
             return (null, assignedUser.Id);
+        }
+
+        // A date without a time zone is read as UTC.
+        private static DateTime ToUtc(DateTime value)
+        {
+            return value.Kind == DateTimeKind.Unspecified
+                ? DateTime.SpecifyKind(value, DateTimeKind.Utc)
+                : value.ToUniversalTime();
         }
 
         private static bool TryGetCurrentUserId(ClaimsPrincipal user, out int userId)

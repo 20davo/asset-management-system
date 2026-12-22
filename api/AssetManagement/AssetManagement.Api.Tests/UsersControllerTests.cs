@@ -129,6 +129,30 @@ public class UsersControllerTests
     }
 
     [Fact]
+    public async Task Update_WhenUserWithActiveCheckoutBecomesAdmin_ReturnsBadRequestAndKeepsRole()
+    {
+        await using var context = TestSupport.CreateDbContext();
+        context.Users.Add(CreateUser(2, UserRoles.User, "regular@example.com"));
+        context.Checkouts.Add(new Checkout { EquipmentId = 10, UserId = 2, DueAt = DateTime.UtcNow.AddDays(1) });
+        await context.SaveChangesAsync();
+
+        var controller = TestSupport.CreateUsersController(context);
+        TestSupport.SignIn(controller, 1, UserRoles.Admin);
+
+        var result = await controller.Update(2, new UpdateUserDto
+        {
+            Name = "Regular User",
+            Email = "regular@example.com",
+            Role = UserRoles.Admin
+        });
+
+        Assert.IsType<BadRequestObjectResult>(result);
+
+        var user = await context.Users.SingleAsync(candidate => candidate.Id == 2);
+        Assert.Equal(UserRoles.User, user.Role);
+    }
+
+    [Fact]
     public async Task Update_WhenEmailBelongsToAnotherUser_ReturnsBadRequestAndKeepsOriginalEmail()
     {
         await using var context = TestSupport.CreateDbContext();
