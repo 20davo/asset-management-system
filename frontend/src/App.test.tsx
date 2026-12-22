@@ -47,6 +47,8 @@ const assignment = {
   note: 'HDMI cable included.',
 }
 
+const userData = { '/users/2': user, '/checkout/user/2': [], '/checkout': [] }
+
 let router: ReturnType<typeof createBrowserRouter>
 function openApp(path: string, role?: UserRole, data: Record<string, unknown> = {}) {
   if (role) {
@@ -261,5 +263,50 @@ describe('App navigation', () => {
     await waitFor(() => expect(location.pathname).toBe('/hu/'))
     expect(screen.queryAllByRole('dialog')).toHaveLength(1)
     expect(name).toHaveValue('Laptop')
+  })
+
+  it('keeps unsaved user edits when the language changes', async () => {
+    const get = openApp('/en/users/2', 'Admin', userData)
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }))
+    const name = screen.getByLabelText('Name')
+    fireEvent.change(name, { target: { value: 'Alex Smith' } })
+    fireEvent.click(screen.getByRole('button', { name: 'HU' }))
+    await waitFor(() => expect(location.pathname).toBe('/hu/users/2'))
+    expect(name).toHaveValue('Alex Smith')
+    expect(get.mock.calls.filter(([url]) => url === '/users/2')).toHaveLength(1)
+  })
+
+  it('refreshes the list and confirms when a user is deleted from the panel', async () => {
+    const other = { ...user, id: 3, name: 'Kim Park', email: 'kim@example.com' }
+    const users = [user, other]
+    openApp('/en/users', 'Admin', { ...userData, '/users': users })
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    vi.spyOn(api, 'delete').mockImplementation(async () => {
+      users.shift()
+      return { data: { code: 'user.deleted' } }
+    })
+    fireEvent.click(await screen.findByRole('link', { name: user.name }))
+    const panel = await screen.findByRole('dialog')
+    fireEvent.click(await within(panel).findByRole('button', { name: 'Edit' }))
+    fireEvent.change(within(panel).getByLabelText('Name'), { target: { value: 'Alex Smith' } })
+    fireEvent.click(within(panel).getByRole('button', { name: 'Delete user' }))
+    await screen.findByText('User and related records deleted.')
+    await screen.findByRole('link', { name: other.name })
+    expect(screen.queryByRole('link', { name: user.name })).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('drops discarded user edits when a panel opens over the page', async () => {
+    openApp('/en/users/2', 'Admin', userData)
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }))
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Alex Smith' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Open user menu' }))
+    fireEvent.click(screen.getByRole('link', { name: /Profile/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Discard changes' }))
+    const panel = await screen.findByRole('dialog', { name: 'Profile' })
+    fireEvent.click(panel.querySelector('.panel-close')!)
+    await waitFor(() => expect(location.pathname).toBe('/en/users/2'))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.queryByDisplayValue('Alex Smith')).not.toBeInTheDocument()
   })
 })

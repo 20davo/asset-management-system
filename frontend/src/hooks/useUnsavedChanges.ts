@@ -2,6 +2,7 @@ import { createContext, useContext, useLayoutEffect } from 'react'
 
 export const DraftContext = createContext<{
   count: number
+  discards: number
   change: (delta: number) => void
   ask: (discard: () => void) => void
 } | null>(null)

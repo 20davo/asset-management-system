@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { useBlocker } from 'react-router-dom'
+import { useBlocker, useLocation } from 'react-router-dom'
 import { useLanguage } from '../../context/LanguageContext'
 import { DraftContext } from '../../hooks/useUnsavedChanges'
 import { withoutLanguage } from '../../utils/languagePath'
@@ -39,8 +39,10 @@ function DiscardDialog({ stay, discard }: { stay: () => void; discard: () => voi
 }
 
 export function DraftGuard({ children }: { children: ReactNode }) {
+  const location = useLocation()
   const drafts = useRef(0)
   const [count, setCount] = useState(0)
+  const [discards, setDiscards] = useState(0)
   const [pending, setPending] = useState<() => void>()
   const dirty = count > 0
   const change = useCallback((delta: number) => {
@@ -68,13 +70,20 @@ export function DraftGuard({ children }: { children: ReactNode }) {
   function resolve(discard: boolean) {
     setPending(undefined)
     if (blocker.state === 'blocked') {
-      if (discard) blocker.proceed()
-      else blocker.reset()
+      if (discard) {
+        // A page that stays open behind the new panel must be rebuilt to drop its draft.
+        if (blocker.location.state?.list === location.pathname + location.search) {
+          setDiscards((value) => value + 1)
+        }
+        blocker.proceed()
+      } else blocker.reset()
     } else if (discard) pending?.()
   }
 
   return (
-    <DraftContext.Provider value={{ count, change, ask: (action) => setPending(() => action) }}>
+    <DraftContext.Provider
+      value={{ count, discards, change, ask: (action) => setPending(() => action) }}
+    >
       {children}
       {(pending || blocker.state === 'blocked') && (
         <DiscardDialog stay={() => resolve(false)} discard={() => resolve(true)} />

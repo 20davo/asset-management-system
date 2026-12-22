@@ -1,10 +1,11 @@
 import { Footer } from './components/layout/Footer'
 import { FeedbackMessage } from './components/shared/FeedbackMessage'
-import { useState, type ReactNode } from 'react'
+import { useContext, useState, type ReactNode } from 'react'
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { DraftGuard } from './components/shared/DraftGuard'
 import { Panel } from './components/shared/Panel'
 import { useAuth } from './context/AuthContext'
+import { DraftContext } from './hooks/useUnsavedChanges'
 import { LanguageProvider, useLanguage, type Language } from './context/LanguageContext'
 import { localizedPath, pathLanguage, storedLanguage, withoutLanguage } from './utils/languagePath'
 import Navbar from './components/layout/Navbar'
@@ -177,10 +178,11 @@ function Workspace() {
   const panelRoute = account || equipment || person
   const list = isAuthenticated && panelRoute && location.state?.list
   const [revision, setRevision] = useState(0)
+  const discards = useContext(DraftContext)?.discards
   return (
     <>
       {/* Keep the filtered list mounted until a successful change requires fresh data. */}
-      <AppRoutes key={revision} background={list ? path(list) : undefined} />
+      <AppRoutes key={`${revision}-${discards}`} background={list ? path(list) : undefined} />
       {list && (
         <Panel
           key={pathname}

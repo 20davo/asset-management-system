@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { useUnsavedChanges } from '../hooks/useUnsavedChanges'
 import { useNavigate, useParams } from 'react-router-dom'
 import { DetailsCrumbs } from '../components/shared/DetailsCrumbs'
@@ -38,19 +39,20 @@ function UserDetailsPage({ onDataChange }: { onDataChange?: () => void }) {
   const [isSaving, setIsSaving] = useState(false)
   const [editing, setEditing] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
+  const [isDeleted, setIsDeleted] = useState(false)
+  const [loadError, setLoadError] = useState<unknown>(null)
   const [errorMessage, setErrorMessage] = useState('')
   const [successMessage, setSuccessMessage] = useState('')
 
   useEffect(() => {
     async function loadData() {
       if (!userId) {
-        setErrorMessage(t.checkouts.userMissing)
         setIsLoading(false)
         return
       }
 
       try {
-        setErrorMessage('')
+        setLoadError(null)
         const numericUserId = Number(userId)
         const [targetUser, userCheckouts] = await Promise.all([
           getUser(numericUserId),
@@ -65,14 +67,14 @@ function UserDetailsPage({ onDataChange }: { onDataChange?: () => void }) {
         })
         setCheckouts(userCheckouts)
       } catch (error: unknown) {
-        setErrorMessage(getApiErrorMessage(error, t.checkouts.userLoadError, language))
+        setLoadError(error)
       } finally {
         setIsLoading(false)
       }
     }
 
     void loadData()
-  }, [language, t.checkouts.userLoadError, t.checkouts.userMissing, userId])
+  }, [userId])
 
   const isSelf = !!selectedUser && !!user && selectedUser.id === user.id
   const isSelfRoleLocked = isSelf && selectedUser?.role === 'Admin'
@@ -82,7 +84,8 @@ function UserDetailsPage({ onDataChange }: { onDataChange?: () => void }) {
     (selectedUser.name !== formState.name ||
       selectedUser.email !== formState.email ||
       selectedUser.role !== formState.role)
-  const confirmDiscard = useUnsavedChanges(changed && !isDeleting)
+  const isBusy = isSaving || isDeleting
+  const confirmDiscard = useUnsavedChanges(changed && !isDeleted)
 
   async function handleSave(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -142,6 +145,9 @@ function UserDetailsPage({ onDataChange }: { onDataChange?: () => void }) {
       const deleteSuccessMessage =
         getApiMessage(response.code, language) ?? response.message ?? t.users.deleteSuccess
 
+      // The draft guard must be off before the redirect.
+      flushSync(() => setIsDeleted(true))
+      onDataChange?.()
       navigate(path('/users'), {
         replace: true,
         state: { successMessage: deleteSuccessMessage },
@@ -157,16 +163,18 @@ function UserDetailsPage({ onDataChange }: { onDataChange?: () => void }) {
     return <div className="loading-state">{t.users.loading}</div>
   }
 
-  if (errorMessage && !selectedUser) {
-    return <FeedbackMessage persistent type="error" message={errorMessage} />
-  }
-
   if (!selectedUser) {
-    return <FeedbackMessage persistent type="error" message={t.checkouts.userNotFound} />
+    const message = !userId
+      ? t.checkouts.userMissing
+      : loadError
+        ? getApiErrorMessage(loadError, t.checkouts.userLoadError, language)
+        : t.checkouts.userNotFound
+
+    return <FeedbackMessage persistent type="error" message={message} />
   }
 
   function cancelEdit() {
-    if (!selectedUser || isSaving || isDeleting) return
+    if (!selectedUser || isBusy) return
     const { name, email, role } = selectedUser
     confirmDiscard(() => {
       setFormState({ name, email, role })
@@ -192,6 +200,7 @@ function UserDetailsPage({ onDataChange }: { onDataChange?: () => void }) {
                 onChange={(event) =>
                   setFormState((current) => ({ ...current, name: event.target.value }))
                 }
+                disabled={isBusy}
                 required
               />
             </div>
@@ -205,6 +214,7 @@ function UserDetailsPage({ onDataChange }: { onDataChange?: () => void }) {
                 onChange={(event) =>
                   setFormState((current) => ({ ...current, email: event.target.value }))
                 }
+                disabled={isBusy}
                 required
               />
             </div>
@@ -221,7 +231,7 @@ function UserDetailsPage({ onDataChange }: { onDataChange?: () => void }) {
                   role: event.target.value as UserFormState['role'],
                 }))
               }
-              disabled={isSelfRoleLocked}
+              disabled={isSelfRoleLocked || isBusy}
             >
               <option value="User">{getRoleLabel('User', language)}</option>
               <option value="Admin">{getRoleLabel('Admin', language)}</option>
@@ -231,13 +241,13 @@ function UserDetailsPage({ onDataChange }: { onDataChange?: () => void }) {
           {isSelfRoleLocked && <FeedbackMessage type="info" message={t.users.selfRoleLockNotice} />}
 
           <div className="form-actions">
-            <button type="submit" className="form-submit" disabled={isSaving}>
+            <button type="submit" className="form-submit" disabled={isBusy}>
               {isSaving ? t.common.saveInProgress : t.inventory.saveChanges}
             </button>
             <button
               type="button"
               className="button-secondary button-form"
-              disabled={isSaving || isDeleting}
+              disabled={isBusy}
               onClick={cancelEdit}
             >
               {t.inventory.cancel}
@@ -256,7 +266,7 @@ function UserDetailsPage({ onDataChange }: { onDataChange?: () => void }) {
               type="button"
               className="button-danger button-form"
               onClick={handleDelete}
-              disabled={isDeleting || deleteBlocked}
+              disabled={isBusy || deleteBlocked}
             >
               {isDeleting ? t.users.deletingUser : t.users.deleteUserAction}
             </button>

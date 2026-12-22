@@ -46,10 +46,8 @@ function UsersPage() {
   const [users, setUsers] = useState<UserSummary[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [errorMessage, setErrorMessage] = useState('')
-  const [successMessage] = useState(() => {
-    const state = location.state as UsersLocationState | null
-    return state?.successMessage ?? ''
-  })
+  const nextSuccessMessage = (location.state as UsersLocationState | null)?.successMessage
+  const [successMessage, setSuccessMessage] = useState(nextSuccessMessage ?? '')
   const searchQuery = getTextSearchParam(searchParams, 'search')
   const roleFilter = getEnumSearchParam(
     searchParams,
@@ -72,13 +70,16 @@ function UsersPage() {
   )
   const sortDirection = getEnumSearchParam(searchParams, 'dir', ['asc', 'desc'] as const, 'asc')
 
-  useEffect(() => {
-    const state = location.state as UsersLocationState | null
+  // The page can already be open behind the panel of the deleted user.
+  if (nextSuccessMessage && nextSuccessMessage !== successMessage) {
+    setSuccessMessage(nextSuccessMessage)
+  }
 
-    if (state?.successMessage) {
+  useEffect(() => {
+    if (nextSuccessMessage) {
       navigate(location.pathname + location.search, { replace: true, state: null })
     }
-  }, [location.pathname, location.search, location.state, navigate])
+  }, [location.pathname, location.search, navigate, nextSuccessMessage])
 
   useEffect(() => {
     async function loadUsers() {
