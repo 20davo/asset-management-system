@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { useUnsavedChanges } from '../hooks/useUnsavedChanges'
 import { Link, useNavigate } from 'react-router-dom'
 import { register } from '../api/authApi'
 import { AuthIllustration } from '../components/shared/AuthIllustration'
@@ -28,9 +27,6 @@ function RegisterPage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isPasswordVisible, setIsPasswordVisible] = useState(false)
   const isRegistered = Boolean(successMessage)
-  useUnsavedChanges(
-    !isRegistered && Boolean(formData.name || formData.email || formData.password),
-  )
 
   useEffect(() => {
     if (!isRegistered) return
