@@ -114,19 +114,17 @@ export function useEquipmentForm({ categories, onClearMessages, onError }: UseEq
       return
     }
 
-    try {
-      const imageUrl = await readFileAsDataUrl(file)
+    event.target.value = ''
+    setForm((prev) => ({ ...prev, image: file, removeImage: false }))
 
-      setForm((prev) => ({
-        ...prev,
-        image: file,
-        imagePreviewUrl: imageUrl,
-        removeImage: false,
-      }))
+    // The form can be saved, closed or given another image before the preview is ready.
+    try {
+      const imagePreviewUrl = await readFileAsDataUrl(file)
+      setForm((prev) => (prev.image === file ? { ...prev, imagePreviewUrl } : prev))
     } catch {
+      const { image, removeImage } = form
+      setForm((prev) => (prev.image === file ? { ...prev, image, removeImage } : prev))
       onError(t.inventory.imageInvalidType)
-    } finally {
-      event.target.value = ''
     }
   }
 

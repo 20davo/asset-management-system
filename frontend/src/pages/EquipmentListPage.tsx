@@ -88,6 +88,8 @@ function EquipmentListPage() {
     onError: setErrorMessage,
   })
 
+  const [isLoaded, setIsLoaded] = useState(false)
+  const latestLoad = useRef(0)
   const [isCreating, setIsCreating] = useState(false)
   const [isUpdating, setIsUpdating] = useState(false)
   const [deletingEquipmentId, setDeletingEquipmentId] = useState<number | null>(null)
@@ -118,20 +120,27 @@ function EquipmentListPage() {
   const sortDirection = getEnumSearchParam(searchParams, 'dir', ['asc', 'desc'] as const, 'asc')
 
   const loadEquipments = useCallback(async () => {
+    const load = ++latestLoad.current
+
     try {
       setErrorMessage('')
       const [data, assignments] = await Promise.all([
         getEquipments(),
         isAdmin ? [] : getMyCheckouts().catch(() => []),
       ])
+      if (load !== latestLoad.current) return
+
       // Names can be shared. Only mark an asset as mine if my active assignments confirm it.
       setMyAssets(
         new Set(assignments.filter((item) => !item.returnedAt).map((item) => item.equipment.id)),
       )
       setEquipments(data)
+      setIsLoaded(true)
+      setIsLoading(false)
     } catch (error: unknown) {
+      if (load !== latestLoad.current) return
+
       setErrorMessage(getApiErrorMessage(error, t.inventory.loadError, language))
-    } finally {
       setIsLoading(false)
     }
   }, [isAdmin, language, t.inventory.loadError])
@@ -161,11 +170,13 @@ function EquipmentListPage() {
   }
 
   function cancelCreate() {
+    setErrorMessage('')
     restoreAddFocus.current = true
     closeCreate()
   }
 
   function openCreate() {
+    clearMessages()
     cancelEdit()
     setIsCreatePanelOpen(true)
   }
@@ -186,6 +197,7 @@ function EquipmentListPage() {
   }
 
   function cancelEdit() {
+    setErrorMessage('')
     setEditingEquipmentId(null)
     editForm.setForm(emptyEquipmentForm)
   }
@@ -493,7 +505,7 @@ function EquipmentListPage() {
     return <div className="loading-state">{t.inventory.loading}</div>
   }
 
-  if (errorMessage && equipments.length === 0) {
+  if (!isLoaded) {
     return <FeedbackMessage persistent type="error" message={errorMessage} />
   }
 

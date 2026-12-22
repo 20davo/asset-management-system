@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act } from 'react'
 import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
@@ -272,6 +273,63 @@ describe('App navigation', () => {
     await waitFor(() => expect(location.pathname).toBe('/hu/'))
     expect(screen.queryAllByRole('dialog')).toHaveLength(1)
     expect(name).toHaveValue('Laptop')
+  })
+
+  it('keeps the create form usable when a save fails on an empty inventory', async () => {
+    openApp('/en/', 'Admin', { '/equipment': [] })
+    vi.spyOn(api, 'post').mockRejectedValue(new Error('Unavailable'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Add asset' }))
+    const name = within(screen.getByRole('dialog')).getByLabelText('Name')
+    fireEvent.change(name, { target: { value: 'Laptop' } })
+    fireEvent.submit(name.closest('form')!)
+    await screen.findByText('Could not create the asset.')
+    expect(name).toHaveValue('Laptop')
+
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Discard changes' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Add asset' }))
+    expect(screen.queryByText('Could not create the asset.')).not.toBeInTheDocument()
+  })
+
+  it('ignores an older list response that arrives after a newer one', async () => {
+    const first = { ...asset, status: 'Available' }
+    const second = { ...first, id: 8, name: 'Dell' }
+    const get = openApp('/en/', 'Admin', { '/equipment': [first, second] })
+    vi.spyOn(api, 'post').mockResolvedValue({ data: {} })
+    await screen.findByRole('link', { name: 'Dell' })
+    const answers: ((response: unknown) => void)[] = []
+    get.mockImplementation(() => new Promise((resolve) => answers.push(resolve)))
+    for (const index of [0, 1]) {
+      const buttons = screen.getAllByRole('button', { name: 'Move to maintenance', hidden: true })
+      fireEvent.click(buttons[index])
+      await waitFor(() => expect(answers).toHaveLength(index + 1))
+    }
+
+    const statuses = () =>
+      [...document.querySelectorAll('.data-list__row .status-cell')].map((cell) => cell.textContent)
+    const moved = { status: 'Maintenance' }
+    answers[1]({ data: [{ ...first, ...moved }, { ...second, ...moved }] })
+    await waitFor(() => expect(statuses()[1]).toContain('In maintenance'))
+    await act(async () => answers[0]({ data: [{ ...first, ...moved }, second] }))
+    expect(statuses()[1]).toContain('In maintenance')
+  })
+
+  it('saves an image that is still being read and keeps it out of the next form', async () => {
+    const reader = { result: 'data:image/png;base64,AA==', onload: () => {}, readAsDataURL() {} }
+    vi.stubGlobal('FileReader', function () {
+      return reader
+    })
+    openApp('/en/', 'Admin')
+    const post = vi.spyOn(api, 'post').mockResolvedValue({ data: {} })
+    fireEvent.click(await screen.findByRole('button', { name: 'Add asset' }))
+    const image = new File(['x'], 'laptop.png', { type: 'image/png' })
+    const form = screen.getByRole('dialog').querySelector('form')!
+    fireEvent.change(form.querySelector('input[type=file]')!, { target: { files: [image] } })
+    fireEvent.submit(form)
+    fireEvent.click(await screen.findByRole('button', { name: 'Add asset' }))
+    await act(async () => reader.onload())
+    expect((post.mock.calls[0][1] as FormData).get('image')).toBeInstanceOf(File)
+    expect(screen.getByText('Choose image')).toBeInTheDocument()
   })
 
   it('blocks every asset action while an assignment is saved and when the reload fails', async () => {

@@ -48,6 +48,7 @@ export function EquipmentForm({
     form.category !== initial.category ||
     form.description !== initial.description ||
     form.serialNumber !== initial.serialNumber ||
+    form.image !== initial.image ||
     form.imagePreviewUrl !== initial.imagePreviewUrl
   const confirmDiscard = useUnsavedChanges(changed)
   const cancel = () => {
@@ -116,6 +117,7 @@ export function EquipmentForm({
               value={form.name}
               onChange={(event) => setForm((prev) => ({ ...prev, name: event.target.value }))}
               placeholder={idPrefix === 'create' ? t.inventory.createNamePlaceholder : undefined}
+              disabled={isSubmitting}
               required
             />
           </div>
@@ -133,6 +135,7 @@ export function EquipmentForm({
                 idPrefix === 'create' ? t.inventory.createCategoryPlaceholder : undefined
               }
               autoComplete="off"
+              disabled={isSubmitting}
               required
             />
           </div>
@@ -146,6 +149,7 @@ export function EquipmentForm({
             value={form.serialNumber}
             onChange={(event) => setForm((prev) => ({ ...prev, serialNumber: event.target.value }))}
             placeholder={idPrefix === 'create' ? t.inventory.createSerialPlaceholder : undefined}
+            disabled={isSubmitting}
             required
           />
         </div>
@@ -159,6 +163,7 @@ export function EquipmentForm({
             placeholder={
               idPrefix === 'create' ? t.inventory.createDescriptionPlaceholder : undefined
             }
+            disabled={isSubmitting}
             rows={5}
           />
         </div>
@@ -201,6 +206,7 @@ export function EquipmentForm({
               type="file"
               accept={ALLOWED_IMAGE_TYPES.join(',')}
               onChange={onImageChange}
+              disabled={isSubmitting}
             />
             <label htmlFor={`${idPrefix}-image`} className="upload-control__button">
               {form.imagePreviewUrl ? t.inventory.imageReplace : t.inventory.imageSelect}
@@ -210,6 +216,7 @@ export function EquipmentForm({
                 type="button"
                 className="button-secondary button-form"
                 onClick={onRemoveImage}
+                disabled={isSubmitting}
               >
                 {t.inventory.imageRemove}
               </button>
