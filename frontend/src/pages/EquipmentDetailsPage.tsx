@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
+import { useNow } from '../hooks/useNow'
 import { useUnsavedChanges } from '../hooks/useUnsavedChanges'
 import { DetailsCrumbs } from '../components/shared/DetailsCrumbs'
 import {
@@ -89,6 +90,7 @@ function EquipmentDetailsPage({ onDataChange }: { onDataChange?: () => void }) {
   const [dueMode, setDueMode] = useState<'date' | 'open'>('date')
 
   const [returnNote, setReturnNote] = useState('')
+  useNow()
   const defaultUser = assignableUsers[0]?.id.toString() ?? ''
   const availableAction =
     !equipment || isOutdated

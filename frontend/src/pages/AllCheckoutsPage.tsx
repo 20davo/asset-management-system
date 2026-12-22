@@ -4,6 +4,7 @@ import { usePanelState } from '../hooks/usePanelState'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { getAllCheckouts } from '../api/checkoutApi'
+import { useNow } from '../hooks/useNow'
 import { CheckoutCard } from '../components/checkout/CheckoutCard'
 import { AssetCell } from '../components/shared/AssetCell'
 import { AssignmentActivity } from '../components/checkout/AssignmentActivity'
@@ -29,6 +30,7 @@ function getCheckoutState(checkout: CheckoutItem): Exclude<CheckoutFilter, 'all'
 }
 
 function AllCheckoutsPage() {
+  useNow()
   const state = usePanelState()
   const { language, t, path } = useLanguage()
   const [searchParams, setSearchParams] = useSearchParams()

@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { useLanguage } from '../../context/LanguageContext'
+import { useNow } from '../../hooks/useNow'
 import { usePanelSearch } from '../../hooks/usePanelSearch'
 import type { CheckoutItem } from '../../types/checkout'
 import { isCheckoutOverdue } from '../../utils/checkoutDeadlines'
@@ -14,6 +15,7 @@ interface UserCheckoutListProps {
 }
 
 export function UserCheckoutList({ items, scope, title }: UserCheckoutListProps) {
+  useNow()
   const { t } = useLanguage()
   const [params, setParams] = usePanelSearch()
   const copy = scope === 'personal' ? t.myItems : t.users

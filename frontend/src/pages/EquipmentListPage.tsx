@@ -15,6 +15,7 @@ import type { EquipmentListItem } from '../types/equipment'
 import { getCheckoutWarning } from '../utils/checkoutDeadlines'
 import { categoryFilter, filterList, warningFilter } from '../utils/listFilters'
 import { useMobile } from '../hooks/useMobile'
+import { useNow } from '../hooks/useNow'
 import { DateTimeValue } from '../components/shared/DateTimeValue'
 import { getStatusLabel } from '../utils/labels'
 import { getApiErrorMessage } from '../utils/apiErrors'
@@ -48,11 +49,7 @@ function EquipmentListPage() {
   const isAdmin = user?.role === 'Admin'
   const [searchParams, setSearchParams] = useSearchParams()
   const mobile = useMobile()
-  const [now, setNow] = useState(Date.now)
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 60000)
-    return () => window.clearInterval(timer)
-  }, [])
+  const now = useNow()
 
   const [equipments, setEquipments] = useState<EquipmentListItem[]>([])
   const [myAssets, setMyAssets] = useState<Set<number>>(new Set())

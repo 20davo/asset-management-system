@@ -189,6 +189,48 @@ describe('App navigation', () => {
     expect(screen.queryByText(/permission/)).not.toBeInTheDocument()
   })
 
+  it.each(['Profile', 'Settings'])('opens %s over the inventory from its address', async (name) => {
+    openApp('/en/' + name.toLowerCase(), 'Admin')
+    const panel = await screen.findByRole('dialog', { name })
+    expect((await screen.findAllByText('Acer')).length).toBeGreaterThan(0)
+    fireEvent.click(within(panel).getByRole('button', { name: 'Close' }))
+    await waitFor(() => expect(location.pathname).toBe('/en/'))
+    expect(screen.queryByRole('dialog', { name })).not.toBeInTheDocument()
+  })
+
+  it('closes the phone menu on an outside click and on Escape', async () => {
+    openApp('/en/users', 'Admin', userData)
+    const menu = await screen.findByRole('button', { name: 'Menu' })
+    fireEvent.click(menu)
+    expect(menu).toHaveAttribute('aria-expanded', 'true')
+    fireEvent.mouseDown(document.body)
+    expect(menu).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(menu)
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    expect(menu).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it.each(['/en/all-checkouts', '/en/users/2'])(
+    'marks an asset overdue on %s when its due date passes',
+    async (path) => {
+      vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
+      try {
+        const dueAt = new Date(Date.now() + 90000).toISOString()
+        const checkouts = [{ ...assignment, dueAt }]
+        openApp(path, 'Admin', {
+          ...userData,
+          '/checkout': checkouts,
+          '/checkout/user/2': checkouts,
+        })
+        expect(await screen.findByRole('button', { name: '0 overdue' })).toBeVisible()
+        act(() => vi.advanceTimersByTime(120000))
+        expect(screen.getByRole('button', { name: '1 overdue' })).toBeVisible()
+      } finally {
+        vi.useRealTimers()
+      }
+    },
+  )
+
   it('opens the login page when another tab signs out, even with unsaved edits', async () => {
     openApp('/en/users/2', 'Admin', userData)
     fireEvent.click(await screen.findByRole('button', { name: 'Edit' }))

@@ -78,6 +78,12 @@ export interface UpdateEquipmentRequest {
   serialNumber: string
 }
 
+export interface CreateEquipmentResponse {
+  message: string
+  code?: string
+  data: EquipmentListItem
+}
+
 export interface EquipmentMutationResponse {
   message: string
   code?: string

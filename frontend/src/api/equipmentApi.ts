@@ -2,6 +2,7 @@ import api from './client'
 import type {
   CreateCheckoutRequest,
   CreateEquipmentRequest,
+  CreateEquipmentResponse,
   EquipmentActionResponse,
   EquipmentDetails,
   EquipmentListItem,
@@ -59,7 +60,7 @@ export async function returnEquipment(id: number, data: ReturnCheckoutRequest) {
 }
 
 export async function createEquipment(data: CreateEquipmentRequest) {
-  const response = await api.post<EquipmentMutationResponse>(
+  const response = await api.post<CreateEquipmentResponse>(
     '/equipment',
     buildEquipmentFormData(data),
   )

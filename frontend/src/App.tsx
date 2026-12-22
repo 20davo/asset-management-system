@@ -189,7 +189,9 @@ function Workspace() {
   const person = /^\/users\/\d+$/.test(pathname)
   const account = pathname === '/settings' || pathname === '/profile'
   const panelRoute = account || equipment || person
-  const list = isAuthenticated && panelRoute && location.state?.list
+  const openedFrom = location.state?.list
+  // Profile and Settings are always panels, also when they are opened by their address.
+  const list = isAuthenticated && panelRoute && (openedFrom ?? (account ? '/' : undefined))
   const [revision, setRevision] = useState(0)
   const discards = useContext(DraftContext)?.discards
   return (
@@ -212,7 +214,7 @@ function Workspace() {
                   ? t.nav.settings
                   : t.nav.profile
           }
-          dismiss={() => navigate(-1)}
+          dismiss={() => (openedFrom ? navigate(-1) : navigate(path('/'), { replace: true }))}
         >
           <AppRoutes onDataChange={() => setRevision((value) => value + 1)} />
         </Panel>

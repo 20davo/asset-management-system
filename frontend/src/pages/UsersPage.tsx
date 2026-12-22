@@ -1,5 +1,5 @@
 import { Person } from '../components/shared/Person'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { getAllCheckouts } from '../api/checkoutApi'
 import { getUsers } from '../api/userApi'
@@ -7,6 +7,7 @@ import { FeedbackMessage } from '../components/shared/FeedbackMessage'
 import { ListSearch } from '../components/shared/ListSearch'
 import { SortableHeading } from '../components/shared/SortableHeading'
 import { useLanguage } from '../context/LanguageContext'
+import { useNow } from '../hooks/useNow'
 import type { CheckoutItem } from '../types/checkout'
 import type { ManagedUser } from '../types/user'
 import { getApiErrorMessage } from '../utils/apiErrors'
@@ -38,7 +39,13 @@ function UsersPage() {
   const location = useLocation()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
-  const [users, setUsers] = useState<UserSummary[]>([])
+  const [accounts, setAccounts] = useState<ManagedUser[]>([])
+  const [checkouts, setCheckouts] = useState<CheckoutItem[]>([])
+  const now = useNow()
+  const users = useMemo(
+    () => accounts.map((account) => buildUserSummary(account, checkouts, now)),
+    [accounts, checkouts, now],
+  )
   const [isLoading, setIsLoading] = useState(true)
   const [errorMessage, setErrorMessage] = useState('')
   const nextSuccessMessage = (location.state as UsersLocationState | null)?.successMessage
@@ -83,9 +90,8 @@ function UsersPage() {
         setErrorMessage('')
         const [allUsers, allCheckouts] = await Promise.all([getUsers(), getAllCheckouts()])
 
-        const userCards = allUsers.map((candidate) => buildUserSummary(candidate, allCheckouts))
-
-        setUsers(userCards)
+        setAccounts(allUsers)
+        setCheckouts(allCheckouts)
       } catch (error: unknown) {
         setErrorMessage(getApiErrorMessage(error, t.users.loadError, language))
       } finally {
@@ -303,11 +309,15 @@ function UsersPage() {
   )
 }
 
-function buildUserSummary(user: ManagedUser, allCheckouts: CheckoutItem[]): UserSummary {
+function buildUserSummary(
+  user: ManagedUser,
+  allCheckouts: CheckoutItem[],
+  now: number,
+): UserSummary {
   const userCheckouts = allCheckouts.filter((checkout) => checkout.user.id === user.id)
   const activeCheckouts = userCheckouts.filter((checkout) => !checkout.returnedAt).length
   const overdueCheckouts = userCheckouts.filter((checkout) =>
-    isCheckoutOverdue(checkout.dueAt, checkout.returnedAt),
+    isCheckoutOverdue(checkout.dueAt, checkout.returnedAt, now),
   ).length
   const closedCheckouts = userCheckouts.filter((checkout) => !!checkout.returnedAt).length
 

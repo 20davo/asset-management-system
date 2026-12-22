@@ -1,9 +1,9 @@
-export function isCheckoutOverdue(dueAt: string, returnedAt: string | null) {
+export function isCheckoutOverdue(dueAt: string, returnedAt: string | null, now = Date.now()) {
   if (returnedAt) {
     return false
   }
 
-  return new Date(dueAt).getTime() < Date.now()
+  return new Date(dueAt).getTime() < now
 }
 
 export function isCheckoutDueSoon(

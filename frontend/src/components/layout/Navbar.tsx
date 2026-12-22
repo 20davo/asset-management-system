@@ -71,10 +71,34 @@ function Navbar() {
   const [openedAt, setOpenedAt] = useState<string | null>(null)
   const open = openedAt === route.key
   const menuButton = useRef<HTMLButtonElement>(null)
+  const menuLinks = useRef<HTMLDivElement>(null)
   const { isAuthenticated, user, logout } = useAuth()
   const { language, t, path } = useLanguage()
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false)
   const userMenuRef = useRef<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    if (!open) return
+
+    function handlePointerDown(event: MouseEvent) {
+      const target = event.target as Node
+      if (![menuButton, menuLinks].some((ref) => ref.current?.contains(target))) setOpenedAt(null)
+    }
+
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key !== 'Escape') return
+      setOpenedAt(null)
+      menuButton.current?.focus()
+    }
+
+    document.addEventListener('mousedown', handlePointerDown)
+    document.addEventListener('keydown', handleEscape)
+
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown)
+      document.removeEventListener('keydown', handleEscape)
+    }
+  }, [open])
 
   useEffect(() => {
     if (!isUserMenuOpen) {
@@ -130,9 +154,6 @@ function Navbar() {
                 closeUserMenu()
                 setOpenedAt(open ? null : route.key)
               }}
-              onKeyDown={(event) => {
-                if (event.key === 'Escape') setOpenedAt(null)
-              }}
             >
               <svg
                 width="21"
@@ -149,16 +170,11 @@ function Navbar() {
           )}
           <div
             id="app-navigation"
+            ref={menuLinks}
             className={
               'navbar__links' + (open ? ' opened' : '') + (isAuthenticated ? ' signed' : '')
             }
             onClick={() => setOpenedAt(null)}
-            onKeyDown={(event) => {
-              if (open && event.key === 'Escape') {
-                setOpenedAt(null)
-                menuButton.current?.focus()
-              }
-            }}
           >
             {isAuthenticated && user ? (
               <>
