@@ -116,14 +116,23 @@ namespace AssetManagement.Api.Services
 
             _context.Equipments.Add(equipment);
 
+            var isSaved = false;
+
             try
             {
                 await _context.SaveChangesAsync();
+                isSaved = true;
             }
             catch (DbUpdateException exception) when (DatabaseErrors.IsUniqueViolation(exception))
             {
-                _imageService.DeleteImageFile(equipment.ImageUrl);
                 return ServiceResult.BadRequest("equipment.serialAlreadyExists", "An asset with this serial number already exists.");
+            }
+            finally
+            {
+                if (!isSaved)
+                {
+                    _imageService.DeleteImageFile(equipment.ImageUrl);
+                }
             }
 
             return ServiceResult.Created(
@@ -176,24 +185,27 @@ namespace AssetManagement.Api.Services
             equipment.ImageUrl = nextImageUrl;
             equipment.SerialNumber = normalizedSerialNumber;
 
+            var isSaved = false;
+
             try
             {
                 await _context.SaveChangesAsync();
+                isSaved = true;
             }
             catch (DbUpdateException exception) when (DatabaseErrors.IsUniqueViolation(exception))
             {
-                _imageService.DeleteImageFile(nextImageUrl == previousImageUrl ? null : nextImageUrl);
                 return ServiceResult.BadRequest("equipment.serialUsedByOtherAsset", "Another asset already uses this serial number.");
             }
             catch (DbUpdateException exception) when (DatabaseErrors.IsConflict(exception))
             {
-                _imageService.DeleteImageFile(nextImageUrl == previousImageUrl ? null : nextImageUrl);
                 return ServiceResult.Conflict();
             }
-
-            if (dto.Image != null || (dto.RemoveImage && dto.Image == null))
+            finally
             {
-                _imageService.DeleteImageFile(previousImageUrl);
+                if (nextImageUrl != previousImageUrl)
+                {
+                    _imageService.DeleteImageFile(isSaved ? previousImageUrl : nextImageUrl);
+                }
             }
 
             return ServiceResult.Success(

@@ -45,9 +45,14 @@ namespace AssetManagement.Api.Services
 
         public async Task<ServiceResult?> ValidateImageAsync(IFormFile? image)
         {
-            if (image == null || image.Length == 0)
+            if (image == null)
             {
                 return null;
+            }
+
+            if (image.Length == 0)
+            {
+                return ServiceResult.BadRequest("equipment.imageInvalidFile", "The uploaded file is not a valid image.");
             }
 
             if (image.Length > MaxImageBytes)
@@ -55,7 +60,7 @@ namespace AssetManagement.Api.Services
                 return ServiceResult.BadRequest("equipment.imageTooLarge", "The image must be 2 MB or smaller.");
             }
 
-            var extension = Path.GetExtension(image.FileName);
+            var extension = Path.GetExtension(image.FileName).ToLowerInvariant();
 
             if (string.IsNullOrWhiteSpace(extension) || !AllowedImageExtensions.Contains(extension))
             {
@@ -78,7 +83,7 @@ namespace AssetManagement.Api.Services
 
         public async Task<string?> SaveImageAsync(IFormFile? image)
         {
-            if (image == null || image.Length == 0)
+            if (image == null)
             {
                 return null;
             }
