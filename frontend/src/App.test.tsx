@@ -141,6 +141,20 @@ describe('App navigation', () => {
     expect(screen.getByRole('button', { name: 'Create account' })).toBeEnabled()
   })
 
+  it('finishes a registration once and opens the login page in the current language', async () => {
+    vi.spyOn(api, 'post').mockResolvedValue({ data: { code: 'auth.registered' } })
+    openApp('/en/register')
+    fireEvent.change(await screen.findByLabelText('Name'), { target: { value: user.name } })
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: user.email } })
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'secret1' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
+    const message = await screen.findByText('Signed up successfully.')
+    expect(screen.getByRole('button', { name: 'Create account' })).toBeDisabled()
+    fireEvent.click(within(message).getByRole('button', { name: 'Close' }))
+    fireEvent.click(screen.getByRole('button', { name: 'HU' }))
+    await waitFor(() => expect(location.pathname).toBe('/hu/login'), { timeout: 3000 })
+  })
+
   it('uses the stored language for a legacy link and keeps the filters', async () => {
     localStorage.setItem('asset-management-language', 'hu')
     openApp('/?search=Acer&dir=desc', 'Admin')

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useUnsavedChanges } from '../hooks/useUnsavedChanges'
 import { Link, useNavigate } from 'react-router-dom'
 import { register } from '../api/authApi'
@@ -27,9 +27,16 @@ function RegisterPage() {
   const [successMessage, setSuccessMessage] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isPasswordVisible, setIsPasswordVisible] = useState(false)
+  const isRegistered = Boolean(successMessage)
   useUnsavedChanges(
-    !successMessage && Boolean(formData.name || formData.email || formData.password),
+    !isRegistered && Boolean(formData.name || formData.email || formData.password),
   )
+
+  useEffect(() => {
+    if (!isRegistered) return
+    const timeout = window.setTimeout(() => navigate(path('/login')), 1000)
+    return () => window.clearTimeout(timeout)
+  }, [isRegistered, navigate, path])
 
   function handleChange(event: React.ChangeEvent<HTMLInputElement>) {
     const { name, value } = event.target
@@ -43,7 +50,6 @@ function RegisterPage() {
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setErrorMessage('')
-    setSuccessMessage('')
     const normalizedEmail = formData.email.trim().toLowerCase()
 
     if (!isValidEmail(normalizedEmail)) {
@@ -59,10 +65,6 @@ function RegisterPage() {
         email: normalizedEmail,
       })
       setSuccessMessage(getApiMessage(response.code, language) ?? response.message)
-
-      setTimeout(() => {
-        navigate(path('/login'))
-      }, 1000)
     } catch (error: unknown) {
       setErrorMessage(getApiErrorMessage(error, t.auth.registerError, language))
     } finally {
@@ -204,15 +206,13 @@ function RegisterPage() {
               onDismiss={() => setErrorMessage('')}
             />
           )}
-          {successMessage && (
-            <FeedbackMessage
-              type="success"
-              message={successMessage}
-              onDismiss={() => setSuccessMessage('')}
-            />
-          )}
+          {successMessage && <FeedbackMessage type="success" message={successMessage} />}
 
-          <button type="submit" className="form-submit form-submit--full" disabled={isSubmitting}>
+          <button
+            type="submit"
+            className="form-submit form-submit--full"
+            disabled={isSubmitting || isRegistered}
+          >
             {isSubmitting ? t.auth.registerSubmitting : t.auth.registerSubmit}
           </button>
         </form>
