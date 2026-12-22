@@ -12,7 +12,9 @@ import {
 import { getMyCheckouts } from '../api/checkoutApi'
 import { useAuth } from '../context/AuthContext'
 import type { EquipmentListItem } from '../types/equipment'
-import { getCheckoutWarning, WARNING_FILTERS } from '../utils/checkoutDeadlines'
+import { getCheckoutWarning } from '../utils/checkoutDeadlines'
+import { categoryFilter, filterList, warningFilter } from '../utils/listFilters'
+import { useMobile } from '../hooks/useMobile'
 import { DateTimeValue } from '../components/shared/DateTimeValue'
 import { getStatusLabel } from '../utils/labels'
 import { getApiErrorMessage } from '../utils/apiErrors'
@@ -20,8 +22,8 @@ import { getApiMessage } from '../utils/apiMessages'
 import {
   getEnumSearchParam,
   getTextSearchParam,
+  getListSort,
   setMergedSearchParams,
-  toggleSortSearchParams,
 } from '../utils/searchParams'
 import { useLanguage } from '../context/LanguageContext'
 import { EquipmentForm } from '../components/equipment/EquipmentForm'
@@ -31,8 +33,6 @@ import { EquipmentActions } from '../components/equipment/EquipmentActions'
 import { FeedbackMessage } from '../components/shared/FeedbackMessage'
 import { FilterPanel } from '../components/shared/FilterPanel'
 import { SortableHeading } from '../components/shared/SortableHeading'
-import { ViewSwitch } from '../components/shared/ViewSwitch'
-import { WarningFilterSelect } from '../components/shared/WarningFilterSelect'
 import {
   emptyEquipmentForm,
   getUniqueCategories,
@@ -40,22 +40,14 @@ import {
 } from '../hooks/useEquipmentForm'
 
 const CATEGORY_DATALIST_ID = 'equipment-category-suggestions'
-const MOBILE_QUERY = '(max-width: 780px)'
-
-type EquipmentSortField = 'asset' | 'assignee' | 'serial' | 'status' | 'recorded' | 'due'
+type EquipmentSortField = 'asset' | 'serial' | 'status' | 'assignee' | 'due' | 'recorded'
 
 function EquipmentListPage() {
   const { user } = useAuth()
   const { language, t } = useLanguage()
   const isAdmin = user?.role === 'Admin'
   const [searchParams, setSearchParams] = useSearchParams()
-  const [mobile, setMobile] = useState(() => window.matchMedia(MOBILE_QUERY).matches)
-  useEffect(() => {
-    const query = window.matchMedia(MOBILE_QUERY)
-    const update = () => setMobile(query.matches)
-    query.addEventListener('change', update)
-    return () => query.removeEventListener('change', update)
-  }, [])
+  const mobile = useMobile()
   const [now, setNow] = useState(Date.now)
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 60000)
@@ -106,18 +98,21 @@ function EquipmentListPage() {
     ['all', 'Available', 'CheckedOut', 'Maintenance'] as const,
     'all',
   )
-  const categoryFilter = searchParams.get('category') ?? 'all'
-  const warningFilter =
-    !isAdmin || statusFilter !== 'CheckedOut'
-      ? 'all'
-      : getEnumSearchParam(searchParams, 'warning', WARNING_FILTERS, 'all')
-  const sortField = getEnumSearchParam(
+  const sort = getListSort<EquipmentSortField>(
     searchParams,
-    'sort',
-    ['asset', 'assignee', 'serial', 'status', 'recorded', 'due'] as const,
+    setSearchParams,
+    {
+      asset: t.inventory.sortName,
+      serial: t.inventory.serial,
+      status: t.common.status,
+      assignee: t.inventory.sortUser,
+      due: t.inventory.dueDate,
+      recorded: t.inventory.sortAdded,
+    },
     'asset',
+    'asc',
   )
-  const sortDirection = getEnumSearchParam(searchParams, 'dir', ['asc', 'desc'] as const, 'asc')
+  const { field: sortField, direction: sortDirection } = sort
 
   const loadEquipments = useCallback(async () => {
     const load = ++latestLoad.current
@@ -316,100 +311,81 @@ function EquipmentListPage() {
       !newest || new Date(equipment.createdAt) > new Date(newest.createdAt) ? equipment : newest,
     undefined,
   )
-  const filteredEquipments = (() => {
-    const normalizedQuery = searchQuery.trim().toLowerCase()
-
-    const result = equipments.filter((equipment) => {
-      const warning = getVisibleWarning(equipment) ?? 'none'
-      const matchesSearch =
-        normalizedQuery.length === 0
-          ? true
-          : [
-              equipment.name,
-              equipment.category,
-              equipment.serialNumber,
-              equipment.description ?? '',
-              equipment.activeCheckoutUserName ?? '',
-              equipment.maintenanceByUserName ?? '',
-            ]
-              .join(' ')
-              .toLowerCase()
-              .includes(normalizedQuery)
-
-      const matchesStatus = statusFilter === 'all' ? true : equipment.status === statusFilter
-      const matchesCategory =
-        categoryFilter === 'all' ? true : equipment.category === categoryFilter
-      const matchesWarning = warningFilter === 'all' || warning === warningFilter
-
-      return matchesSearch && matchesStatus && matchesCategory && matchesWarning
-    })
-
-    result.sort((left, right) => {
-      const multiplier = sortDirection === 'asc' ? 1 : -1
-
-      switch (sortField) {
-        case 'assignee': {
-          const leftValue = getSortAssigneeValue(left)
-          const rightValue = getSortAssigneeValue(right)
-
-          // Rows without a person stay at the end in both directions.
-          if (!leftValue || !rightValue) {
-            return Number(!leftValue) - Number(!rightValue)
-          }
-
-          return (
-            leftValue.localeCompare(rightValue, language) * multiplier ||
-            compareVisibleDueDates(left, right) ||
-            left.name.localeCompare(right.name, language)
-          )
-        }
-        case 'serial':
-          return (
-            left.serialNumber.localeCompare(right.serialNumber, language, { numeric: true }) *
-            multiplier
-          )
-        case 'status':
-          return (
-            getStatusLabel(left.status, language).localeCompare(
-              getStatusLabel(right.status, language),
-              language,
-            ) * multiplier
-          )
-        case 'due':
-          return (
-            compareVisibleDueDates(left, right) *
-            (canSeeCheckoutDetails(left) &&
-            left.activeCheckoutDueAt &&
-            canSeeCheckoutDetails(right) &&
-            right.activeCheckoutDueAt
-              ? multiplier
-              : 1)
-          )
-        case 'recorded':
-          return (
-            (new Date(left.createdAt).getTime() - new Date(right.createdAt).getTime()) * multiplier
-          )
-        case 'asset':
-        default:
-          return left.name.localeCompare(right.name, language) * multiplier
-      }
-    })
-
-    return result
-  })()
-
-  function resetFilters() {
-    setMergedSearchParams(setSearchParams, {
-      search: null,
-      status: null,
-      category: null,
-      warning: null,
-      sort: null,
-      dir: null,
-      view: null,
-      date: null,
-    })
+  const query = searchQuery.trim().toLowerCase()
+  const candidates = equipments.filter(
+    (item) =>
+      (statusFilter === 'all' || item.status === statusFilter) &&
+      (!query ||
+        [
+          item.name,
+          item.category,
+          item.serialNumber,
+          item.description,
+          item.activeCheckoutUserName,
+          item.maintenanceByUserName,
+        ]
+          .join(' ')
+          .toLowerCase()
+          .includes(query)),
+  )
+  const definitions = [
+    categoryFilter<EquipmentListItem>(categories, language, t, (item) => item.category),
+  ]
+  if (isAdmin && statusFilter === 'CheckedOut') {
+    definitions.push(warningFilter(t, (item) => item.activeCheckoutDueAt))
   }
+  const { groups, results: filteredEquipments } = filterList(candidates, searchParams, definitions)
+
+  filteredEquipments.sort((left, right) => {
+    const multiplier = sortDirection === 'asc' ? 1 : -1
+
+    switch (sortField) {
+      case 'assignee': {
+        const leftValue = getSortAssigneeValue(left)
+        const rightValue = getSortAssigneeValue(right)
+
+        // Rows without a person stay at the end in both directions.
+        if (!leftValue || !rightValue) {
+          return Number(!leftValue) - Number(!rightValue)
+        }
+
+        return (
+          leftValue.localeCompare(rightValue, language) * multiplier ||
+          compareVisibleDueDates(left, right) ||
+          left.name.localeCompare(right.name, language)
+        )
+      }
+      case 'serial':
+        return (
+          left.serialNumber.localeCompare(right.serialNumber, language, { numeric: true }) *
+          multiplier
+        )
+      case 'status':
+        return (
+          getStatusLabel(left.status, language).localeCompare(
+            getStatusLabel(right.status, language),
+            language,
+          ) * multiplier
+        )
+      case 'due':
+        return (
+          compareVisibleDueDates(left, right) *
+          (canSeeCheckoutDetails(left) &&
+          left.activeCheckoutDueAt &&
+          canSeeCheckoutDetails(right) &&
+          right.activeCheckoutDueAt
+            ? multiplier
+            : 1)
+        )
+      case 'recorded':
+        return (
+          (new Date(left.createdAt).getTime() - new Date(right.createdAt).getTime()) * multiplier
+        )
+      case 'asset':
+      default:
+        return left.name.localeCompare(right.name, language) * multiplier
+    }
+  })
 
   function getStatusContext(equipment: EquipmentListItem) {
     if (equipment.status === 'CheckedOut') {
@@ -465,7 +441,7 @@ function EquipmentListPage() {
         direction={sortDirection}
         isActive={sortField === field}
         label={label}
-        onSort={() => toggleSortSearchParams(setSearchParams, 'sort', 'dir', field)}
+        onSort={() => sort.toggle(field)}
       />
     )
   }
@@ -509,23 +485,17 @@ function EquipmentListPage() {
     return <FeedbackMessage persistent type="error" message={errorMessage} />
   }
 
-  const showSummary =
-    !!searchQuery ||
-    categoryFilter !== 'all' ||
-    statusFilter !== 'all' ||
-    warningFilter !== 'all' ||
-    searchParams.has('sort') ||
-    sortDirection !== 'asc' ||
-    recorded
+  const warnings = groups.find((group) => group.key === 'warning')?.selected
+  const overdueOnly = warnings?.length === 1 && warnings[0] === 'overdue'
   const overdueButton = (
     <button
       type="button"
       className="overdue-filter"
-      aria-pressed={warningFilter === 'overdue'}
+      aria-pressed={overdueOnly}
       onClick={() =>
         setMergedSearchParams(
           setSearchParams,
-          warningFilter === 'overdue'
+          overdueOnly
             ? { status: null, warning: null }
             : { status: 'CheckedOut', warning: 'overdue' },
         )
@@ -679,113 +649,14 @@ function EquipmentListPage() {
           {isAdmin && !mobile && overdueButton}
         </div>
         <FilterPanel
+          groups={groups}
           filteredCount={filteredEquipments.length}
-          active={showSummary}
-          panelLabel={mobile ? t.common.filtersAndSort : undefined}
-          filterCount={Number(categoryFilter !== 'all') + Number(warningFilter !== 'all')}
-          layout="inventory"
-          onReset={resetFilters}
-          onSearchChange={(value) =>
-            setMergedSearchParams(setSearchParams, { search: value.trim() ? value : null })
-          }
+          formatCount={t.inventory.assetCount}
+          sort={sort}
+          view={inventoryView}
           searchId="inventory-search"
           searchPlaceholder={t.inventory.searchPlaceholder}
-          searchValue={searchQuery}
-          totalCount={equipments.length}
-          viewSwitch={
-            <ViewSwitch
-              value={inventoryView}
-              onChange={(view) =>
-                setMergedSearchParams(setSearchParams, { view: view === 'cards' ? view : null })
-              }
-            />
-          }
-        >
-          {isAdmin && statusFilter === 'CheckedOut' && (
-            <WarningFilterSelect
-              id="inventory-warning-filter"
-              value={warningFilter}
-              onChange={(value) =>
-                setMergedSearchParams(setSearchParams, { warning: value === 'all' ? null : value })
-              }
-            />
-          )}
-
-          <div className="form-field">
-            <label htmlFor="inventory-category-filter">{t.inventory.categoryFilterLabel}</label>
-            <select
-              id="inventory-category-filter"
-              value={categoryFilter}
-              onChange={(event) =>
-                setMergedSearchParams(setSearchParams, {
-                  category: event.target.value === 'all' ? null : event.target.value,
-                })
-              }
-            >
-              <option value="all">{t.inventory.allCategories}</option>
-              {categories.map((category) => (
-                <option key={category} value={category}>
-                  {category}
-                </option>
-              ))}
-            </select>
-          </div>
-          {mobile && (
-            <div className="form-field inventory-sort">
-              <label htmlFor="inventory-sort">{t.common.sortBy}</label>
-              <select
-                id="inventory-sort"
-                value={sortField}
-                onChange={({ target: { value } }) =>
-                  setMergedSearchParams(setSearchParams, {
-                    sort: value,
-                    dir: 'asc',
-                    date: value === 'recorded' ? 'recorded' : null,
-                  })
-                }
-              >
-                <option value="asset">{t.common.asset}</option>
-                <option value="assignee">{t.common.user}</option>
-                <option value="serial">{t.inventory.serial}</option>
-                <option value="status">{t.common.status}</option>
-                <option value="due">{t.details.dueAt}</option>
-                <option value="recorded">{t.inventory.recordedAt}</option>
-              </select>
-              <div className="sort-direction" role="group" aria-label={t.common.sortBy}>
-                {(['asc', 'desc'] as const).map((dir) => (
-                  <button
-                    type="button"
-                    key={dir}
-                    aria-pressed={sortDirection === dir}
-                    title={dir === 'asc' ? t.common.ascending : t.common.descending}
-                    aria-label={dir === 'asc' ? t.common.ascending : t.common.descending}
-                    onClick={() => setMergedSearchParams(setSearchParams, { sort: sortField, dir })}
-                  >
-                    <svg
-                      width="19"
-                      height="19"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path
-                        d={
-                          dir === 'asc'
-                            ? 'M6 20V4m-4 4 4-4 4 4M13 6h2m-2 6h5m-5 6h8'
-                            : 'M6 4v16m-4-4 4 4 4-4M13 6h8m-8 6h5m-5 6h2'
-                        }
-                      />
-                    </svg>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-        </FilterPanel>
+        />
 
         {equipments.length === 0 ? (
           <div className="empty-state">

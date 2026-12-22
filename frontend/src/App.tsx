@@ -1,13 +1,21 @@
 import { Footer } from './components/layout/Footer'
 import { FeedbackMessage } from './components/shared/FeedbackMessage'
 import { useContext, useState, type ReactNode } from 'react'
-import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import {
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from 'react-router-dom'
 import { DraftGuard } from './components/shared/DraftGuard'
 import { Panel } from './components/shared/Panel'
 import { useAuth } from './context/AuthContext'
 import { DraftContext } from './hooks/useUnsavedChanges'
 import { LanguageProvider, useLanguage, type Language } from './context/LanguageContext'
 import { localizedPath, pathLanguage, storedLanguage, withoutLanguage } from './utils/languagePath'
+import { setMergedSearchParams } from './utils/searchParams'
 import Navbar from './components/layout/Navbar'
 import { ConnectionNotice } from './components/shared/ConnectionNotice'
 import ProtectedRoute from './components/routing/ProtectedRoute'
@@ -40,15 +48,20 @@ function AuthPageRoute({ children }: AuthPageRouteProps) {
 }
 
 function AppNotice() {
-  const location = useLocation()
+  const [searchParams, setSearchParams] = useSearchParams()
   const { t } = useLanguage()
-  const reason = new URLSearchParams(location.search).get('reason')
 
-  if (reason !== 'forbidden') {
+  if (searchParams.get('reason') !== 'forbidden') {
     return null
   }
 
-  return <FeedbackMessage key={location.key} type="error" message={t.common.forbidden} />
+  return (
+    <FeedbackMessage
+      type="error"
+      message={t.common.forbidden}
+      onDismiss={() => setMergedSearchParams(setSearchParams, { reason: null })}
+    />
+  )
 }
 
 function AppRoutes({
@@ -167,7 +180,7 @@ function AppRoutes({
 }
 
 function Workspace() {
-  const { isAuthenticated } = useAuth()
+  const { isAuthenticated, user } = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
   const { t, path } = useLanguage()
@@ -182,10 +195,13 @@ function Workspace() {
   return (
     <>
       {/* Keep the filtered list mounted until a successful change requires fresh data. */}
-      <AppRoutes key={`${revision}-${discards}`} background={list ? path(list) : undefined} />
+      <AppRoutes
+        key={`${user?.id}-${revision}-${discards}`}
+        background={list ? path(list) : undefined}
+      />
       {list && (
         <Panel
-          key={pathname}
+          key={`${user?.id}-${pathname}`}
           allowDismiss={account}
           title={
             equipment

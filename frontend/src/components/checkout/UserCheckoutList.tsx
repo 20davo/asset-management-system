@@ -34,7 +34,8 @@ export function UserCheckoutList({ items, scope, title }: UserCheckoutListProps)
     !keys.some((key) => key.startsWith(`${prefix}-`))
   const section = params.get('section') ?? (historyOnly ? 'history' : 'current')
   const history = showReturned && (!showActive || section === 'history')
-  const late = !history && params.get(warningKey) === 'overdue'
+  const warnings = params.getAll(warningKey)
+  const late = !history && warnings.length === 1 && warnings[0] === 'overdue'
 
   function showCurrent(warning: string | null) {
     setMergedSearchParams(setParams, { section: 'current', [warningKey]: warning })

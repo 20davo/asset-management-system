@@ -27,10 +27,6 @@ export function isCheckoutDueSoon(
 
 export type CheckoutWarning = 'overdue' | 'dueSoon'
 
-export const WARNING_FILTERS = ['all', 'none', 'dueSoon', 'overdue'] as const
-
-export type WarningFilter = (typeof WARNING_FILTERS)[number]
-
 export function getCheckoutWarning(
   dueAt: string | null,
   returnedAt: string | null,

@@ -180,6 +180,34 @@ describe('App navigation', () => {
     },
   )
 
+  it('keeps the access message closed while the user filters the list', async () => {
+    openApp('/en/users', 'User')
+    const message = await screen.findByText(/permission/)
+    fireEvent.click(within(message).getByRole('button', { name: 'Close' }))
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Ac' } })
+    await waitFor(() => expect(location.search).toContain('search=Ac'))
+    expect(screen.queryByText(/permission/)).not.toBeInTheDocument()
+  })
+
+  it('opens the login page when another tab signs out, even with unsaved edits', async () => {
+    openApp('/en/users/2', 'Admin', userData)
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }))
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Alex Smith' } })
+    localStorage.clear()
+    fireEvent(window, new StorageEvent('storage', { key: null }))
+    await waitFor(() => expect(location.pathname).toBe('/en/login'))
+    expect(screen.queryByRole('button', { name: 'Discard changes' })).not.toBeInTheDocument()
+  })
+
+  it('loads the new account when another tab signs in with it', async () => {
+    const get = openApp('/en/', 'Admin')
+    await screen.findByRole('link', { name: 'Acer' })
+    setStoredUser(user)
+    fireEvent(window, new StorageEvent('storage', { key: 'asset_management_user' }))
+    await waitFor(() => expect(get).toHaveBeenCalledWith('/checkout/my'))
+    expect(screen.queryByRole('button', { name: 'Add asset' })).not.toBeInTheDocument()
+  })
+
   it('redirects an admin away from My assets before requesting personal assignments', async () => {
     const get = openApp('/en/my-items', 'Admin')
     await screen.findByRole('link', { name: 'Acer' })

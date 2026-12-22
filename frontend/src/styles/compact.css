@@ -107,10 +107,6 @@
 .form-field input::placeholder {
   color: var(--text-muted);
 }
-.app .filter-panel__clear {
-  color: var(--accent);
-  font-weight: 550;
-}
 .app .segmented-control--compact button.segmented-control__button {
   min-height: 30px;
   min-width: 34px;
@@ -693,14 +689,6 @@ body:has(.work-panel[open]) {
   grid-template-columns: 36px minmax(0, 1fr);
   gap: 8px;
 }
-@media (min-width: 781px) {
-  .work-panel .personal .filter-panel:has(.filter-panel__summary) .find kbd {
-    display: none;
-  }
-  .work-panel .personal .filter-panel:has(.filter-panel__summary) input[type='search'] {
-    padding-right: 10px;
-  }
-}
 .work-panel .details-identity--editing {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -1021,9 +1009,6 @@ body:has(.work-panel[open]) {
   }
   .directory .person .initials {
     display: grid;
-  }
-  .directory .filter-panel__footer {
-    justify-content: space-between;
   }
   .work-panel .details-identity--with-aside,
   .work-panel .details-layout,

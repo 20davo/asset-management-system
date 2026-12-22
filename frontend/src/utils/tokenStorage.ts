@@ -3,6 +3,11 @@ import type { AuthUser } from '../types/auth'
 const TOKEN_KEY = 'asset_management_token'
 const USER_KEY = 'asset_management_user'
 
+// The key is null when the whole storage is cleared.
+export function isSessionKey(key: string | null) {
+  return key === null || key === TOKEN_KEY || key === USER_KEY
+}
+
 export function getToken() {
   return localStorage.getItem(TOKEN_KEY)
 }

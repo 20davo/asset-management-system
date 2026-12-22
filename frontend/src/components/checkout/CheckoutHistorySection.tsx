@@ -1,21 +1,15 @@
 import { usePanelSearch } from '../../hooks/usePanelSearch'
-import { useMemo } from 'react'
 
 import { useLanguage } from '../../context/LanguageContext'
 import type { CheckoutItem } from '../../types/checkout'
-import { matchesCheckoutSearch, sortCheckouts } from '../../utils/checkoutList'
-import {
-  getEnumSearchParam,
-  getTextSearchParam,
-  setMergedSearchParams,
-  toggleSortSearchParams,
-} from '../../utils/searchParams'
+import { sortCheckouts } from '../../utils/checkoutList'
+import { filterCheckouts } from '../../utils/listFilters'
+import { getEnumSearchParam, getListSort } from '../../utils/searchParams'
 import { CheckoutCard } from './CheckoutCard'
 import { AssetCell } from '../shared/AssetCell'
 import { AssignmentActivity } from './AssignmentActivity'
 import { FilterPanel } from '../shared/FilterPanel'
 import { SortableHeading } from '../shared/SortableHeading'
-import { ViewSwitch } from '../shared/ViewSwitch'
 
 type CheckoutHistorySortField = 'asset' | 'status' | 'checkedOutAt' | 'dueAt' | 'returnedAt'
 
@@ -44,45 +38,24 @@ export function CheckoutHistorySection({
     ['cards', 'list'] as const,
     'list',
   )
-  const searchQuery = getTextSearchParam(searchParams, `${queryKeyPrefix}-search`)
-  const equipmentStatusFilter = getEnumSearchParam(
+  const prefix = queryKeyPrefix + '-'
+  const sort = getListSort<CheckoutHistorySortField>(
     searchParams,
-    `${queryKeyPrefix}-status`,
-    ['all', 'Available', 'CheckedOut', 'Maintenance'] as const,
-    'all',
-  )
-  const sortField = getEnumSearchParam(
-    searchParams,
-    `${queryKeyPrefix}-sort`,
-    ['asset', 'status', 'checkedOutAt', 'dueAt', 'returnedAt'] as const,
+    setSearchParams,
+    {
+      asset: t.inventory.sortName,
+      status: t.common.status,
+      checkedOutAt: t.checkouts.checkedOutAt,
+      dueAt: t.checkouts.dueAt,
+      returnedAt: t.checkouts.returnedAt,
+    },
     'checkedOutAt',
-  )
-  const sortDirection = getEnumSearchParam(
-    searchParams,
-    `${queryKeyPrefix}-dir`,
-    ['asc', 'desc'] as const,
     'desc',
+    prefix,
   )
-
-  const filteredCheckouts = useMemo(() => {
-    const result = items.filter(
-      (checkout) =>
-        (equipmentStatusFilter === 'all' || checkout.equipment.status === equipmentStatusFilter) &&
-        matchesCheckoutSearch(checkout, searchQuery),
-    )
-
-    return sortCheckouts(result, sortField, sortDirection, language)
-  }, [equipmentStatusFilter, items, language, searchQuery, sortDirection, sortField])
-
-  function resetFilters() {
-    setMergedSearchParams(setSearchParams, {
-      [`${queryKeyPrefix}-search`]: null,
-      [`${queryKeyPrefix}-status`]: null,
-      [`${queryKeyPrefix}-sort`]: null,
-      [`${queryKeyPrefix}-dir`]: null,
-      [`${queryKeyPrefix}-view`]: null,
-    })
-  }
+  const { field: sortField, direction: sortDirection } = sort
+  const { groups, results } = filterCheckouts(items, searchParams, language, t, 'history', prefix)
+  const filteredCheckouts = sortCheckouts(results, sortField, sortDirection, language)
 
   function renderSortableHeading(field: CheckoutHistorySortField, label: string) {
     return (
@@ -90,15 +63,7 @@ export function CheckoutHistorySection({
         direction={sortDirection}
         isActive={sortField === field}
         label={label}
-        onSort={() =>
-          toggleSortSearchParams(
-            setSearchParams,
-            `${queryKeyPrefix}-sort`,
-            `${queryKeyPrefix}-dir`,
-            field,
-            field === 'checkedOutAt' ? 'desc' : 'asc',
-          )
-        }
+        onSort={() => sort.toggle(field)}
       />
     )
   }
@@ -113,52 +78,14 @@ export function CheckoutHistorySection({
       ) : (
         <section className="inventory-stack" aria-label={title}>
           <FilterPanel
-            active={Array.from(searchParams.keys()).some((key) =>
-              key.startsWith(queryKeyPrefix + '-'),
-            )}
-            filterCount={Number(equipmentStatusFilter !== 'all')}
+            groups={groups}
             filteredCount={filteredCheckouts.length}
-            layout="checkout"
-            onReset={resetFilters}
-            onSearchChange={(value) =>
-              setMergedSearchParams(setSearchParams, {
-                [`${queryKeyPrefix}-search`]: value.trim() ? value : null,
-              })
-            }
+            sort={sort}
             searchId={`${queryKeyPrefix}-search`}
             searchPlaceholder={searchPlaceholder}
-            searchValue={searchQuery}
-            totalCount={items.length}
-            viewSwitch={
-              <ViewSwitch
-                value={checkoutView}
-                onChange={(view) =>
-                  setMergedSearchParams(setSearchParams, {
-                    [`${queryKeyPrefix}-view`]: view === 'cards' ? view : null,
-                  })
-                }
-              />
-            }
-          >
-            <div className="form-field">
-              <label htmlFor={`${queryKeyPrefix}-status-filter`}>{t.common.status}</label>
-              <select
-                id={`${queryKeyPrefix}-status-filter`}
-                value={equipmentStatusFilter}
-                onChange={(event) =>
-                  setMergedSearchParams(setSearchParams, {
-                    [`${queryKeyPrefix}-status`]:
-                      event.target.value !== 'all' ? event.target.value : null,
-                  })
-                }
-              >
-                <option value="all">{t.inventory.allStatuses}</option>
-                <option value="Available">{t.inventory.available}</option>
-                <option value="CheckedOut">{t.inventory.checkedOut}</option>
-                <option value="Maintenance">{t.inventory.maintenance}</option>
-              </select>
-            </div>
-          </FilterPanel>
+            prefix={prefix}
+            view={checkoutView}
+          />
 
           {filteredCheckouts.length === 0 ? (
             <div className="empty-state">

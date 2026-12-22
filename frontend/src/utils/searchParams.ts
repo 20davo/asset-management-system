@@ -21,13 +21,18 @@ export function getTextSearchParam(searchParams: URLSearchParams, key: string) {
 
 export function setMergedSearchParams(
   setSearchParams: SetURLSearchParams,
-  updates: Record<string, string | null | undefined>,
+  updates: Record<string, string | string[] | null | undefined>,
 ) {
   setSearchParams(
     (previous) => {
       const next = new URLSearchParams(previous)
 
       Object.entries(updates).forEach(([key, value]) => {
+        if (Array.isArray(value)) {
+          next.delete(key)
+          for (const option of value) next.append(key, option)
+          return
+        }
         if (!value) {
           next.delete(key)
           return
@@ -42,29 +47,49 @@ export function setMergedSearchParams(
   )
 }
 
-export function toggleSortSearchParams(
-  setSearchParams: SetURLSearchParams,
-  fieldKey: string,
-  directionKey: string,
-  field: string,
-  defaultDirection: 'asc' | 'desc' = 'asc',
+type Direction = 'asc' | 'desc'
+
+export function getListSort<T extends string>(
+  params: URLSearchParams,
+  setParams: SetURLSearchParams,
+  labels: Record<T, string>,
+  defaultField: T,
+  defaultDirection: Direction,
+  prefix = '',
 ) {
-  setSearchParams(
-    (previous) => {
-      const next = new URLSearchParams(previous)
-      const currentField = previous.get(fieldKey)
-      const currentDirection = previous.get(directionKey)
-
-      next.set(fieldKey, field)
-
-      if (currentField === field) {
-        next.set(directionKey, currentDirection === 'desc' ? 'asc' : 'desc')
-      } else {
-        next.set(directionKey, defaultDirection)
-      }
-
-      return next
-    },
-    { replace: true },
+  const fields = Object.keys(labels) as T[]
+  const field = getEnumSearchParam(params, prefix + 'sort', fields, defaultField)
+  const direction = getEnumSearchParam(
+    params,
+    prefix + 'dir',
+    ['asc', 'desc'] as const,
+    defaultDirection,
   )
+
+  function change(next: T, dir: Direction) {
+    setMergedSearchParams(setParams, {
+      [prefix + 'sort']: next,
+      [prefix + 'dir']: dir,
+      ...(next === 'recorded' || next === 'due'
+        ? { date: next === 'recorded' ? 'recorded' : null }
+        : {}),
+    })
+  }
+  return {
+    field,
+    direction,
+    label: labels[field],
+    options: fields.map((value) => ({
+      value,
+      label: labels[value],
+      select: () => change(value, direction),
+    })),
+    flip: () => change(field, direction === 'asc' ? 'desc' : 'asc'),
+    isDefault: field === defaultField && direction === defaultDirection,
+    reset: () => change(defaultField, defaultDirection),
+    toggle(next: T) {
+      const initial = next === 'checkedOutAt' ? 'desc' : 'asc'
+      change(next, next === field ? (direction === 'asc' ? 'desc' : 'asc') : initial)
+    },
+  }
 }

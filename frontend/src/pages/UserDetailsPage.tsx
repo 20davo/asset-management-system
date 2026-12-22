@@ -290,8 +290,7 @@ function UserDetailsPage({ onDataChange }: { onDataChange?: () => void }) {
       onDismiss={() => setSuccessMessage('')}
     />
   )
-  const hasAssignments = selectedUser.role !== 'Admin' || checkouts.length > 0
-  const managing = editing || changed || !hasAssignments
+  const managing = editing || changed
   const edit = () => {
     setSuccessMessage('')
     setEditing(true)

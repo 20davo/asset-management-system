@@ -1,10 +1,10 @@
 import { Person } from '../components/shared/Person'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { getAllCheckouts } from '../api/checkoutApi'
 import { getUsers } from '../api/userApi'
 import { FeedbackMessage } from '../components/shared/FeedbackMessage'
-import { FilterPanel } from '../components/shared/FilterPanel'
+import { ListSearch } from '../components/shared/ListSearch'
 import { SortableHeading } from '../components/shared/SortableHeading'
 import { useLanguage } from '../context/LanguageContext'
 import type { CheckoutItem } from '../types/checkout'
@@ -16,7 +16,7 @@ import {
   getEnumSearchParam,
   getTextSearchParam,
   setMergedSearchParams,
-  toggleSortSearchParams,
+  getListSort,
 } from '../utils/searchParams'
 
 interface UserSummary extends ManagedUser {
@@ -31,12 +31,7 @@ interface UsersLocationState {
 }
 
 type UserSortField =
-  | 'name'
-  | 'role'
-  | 'activeCheckouts'
-  | 'overdueCheckouts'
-  | 'totalCheckouts'
-  | 'closedCheckouts'
+  'name' | 'role' | 'activeCheckouts' | 'overdueCheckouts' | 'totalCheckouts' | 'closedCheckouts'
 
 function UsersPage() {
   const { language, t, path } = useLanguage()
@@ -55,20 +50,21 @@ function UsersPage() {
     ['all', 'Admin', 'User'] as const,
     'all',
   )
-  const sortField = getEnumSearchParam(
+  const sort = getListSort<UserSortField>(
     searchParams,
-    'sort',
-    [
-      'name',
-      'role',
-      'activeCheckouts',
-      'overdueCheckouts',
-      'totalCheckouts',
-      'closedCheckouts',
-    ] as const,
+    setSearchParams,
+    {
+      name: t.common.user,
+      role: t.profile.roleLabel,
+      activeCheckouts: t.users.activeCheckoutsLabel,
+      overdueCheckouts: t.users.overdueCheckoutsLabel,
+      totalCheckouts: t.users.totalCheckoutsLabel,
+      closedCheckouts: t.users.closedCheckoutsLabel,
+    },
     'name',
+    'asc',
   )
-  const sortDirection = getEnumSearchParam(searchParams, 'dir', ['asc', 'desc'] as const, 'asc')
+  const { field: sortField, direction: sortDirection } = sort
 
   // The page can already be open behind the panel of the deleted user.
   if (nextSuccessMessage && nextSuccessMessage !== successMessage) {
@@ -100,69 +96,57 @@ function UsersPage() {
     void loadUsers()
   }, [language, t.users.loadError])
 
-  const filteredUsers = useMemo(() => {
-    const normalizedQuery = searchQuery.trim().toLowerCase()
+  const normalizedQuery = searchQuery.trim().toLowerCase()
 
-    const result = users.filter((candidate) => {
-      const matchesRole = roleFilter === 'all' ? true : candidate.role === roleFilter
+  const filteredUsers = users.filter((candidate) => {
+    const matchesRole = roleFilter === 'all' ? true : candidate.role === roleFilter
 
-      if (normalizedQuery.length === 0) {
-        return matchesRole
-      }
+    if (normalizedQuery.length === 0) {
+      return matchesRole
+    }
 
-      return (
-        matchesRole &&
-        [candidate.name, candidate.email].join(' ').toLowerCase().includes(normalizedQuery)
-      )
-    })
+    return (
+      matchesRole &&
+      [candidate.name, candidate.email].join(' ').toLowerCase().includes(normalizedQuery)
+    )
+  })
 
-    result.sort((left, right) => {
-      const multiplier = sortDirection === 'asc' ? 1 : -1
+  filteredUsers.sort((left, right) => {
+    const multiplier = sortDirection === 'asc' ? 1 : -1
 
-      switch (sortField) {
-        case 'role':
-          return (
-            getRoleLabel(left.role, language).localeCompare(getRoleLabel(right.role, language)) *
-            multiplier
-          )
-        case 'activeCheckouts':
-          return (
-            (left.activeCheckouts - right.activeCheckouts) * multiplier ||
-            left.name.localeCompare(right.name, language)
-          )
-        case 'overdueCheckouts':
-          return (
-            (left.overdueCheckouts - right.overdueCheckouts) * multiplier ||
-            left.name.localeCompare(right.name, language)
-          )
-        case 'totalCheckouts':
-          return (
-            (left.totalCheckouts - right.totalCheckouts) * multiplier ||
-            left.name.localeCompare(right.name, language)
-          )
-        case 'closedCheckouts':
-          return (
-            (left.closedCheckouts - right.closedCheckouts) * multiplier ||
-            left.name.localeCompare(right.name, language)
-          )
-        case 'name':
-        default:
-          return left.name.localeCompare(right.name, language) * multiplier
-      }
-    })
-
-    return result
-  }, [language, roleFilter, searchQuery, sortDirection, sortField, users])
+    switch (sortField) {
+      case 'role':
+        return (
+          getRoleLabel(left.role, language).localeCompare(getRoleLabel(right.role, language)) *
+          multiplier
+        )
+      case 'activeCheckouts':
+        return (
+          (left.activeCheckouts - right.activeCheckouts) * multiplier ||
+          left.name.localeCompare(right.name, language)
+        )
+      case 'overdueCheckouts':
+        return (
+          (left.overdueCheckouts - right.overdueCheckouts) * multiplier ||
+          left.name.localeCompare(right.name, language)
+        )
+      case 'totalCheckouts':
+        return (
+          (left.totalCheckouts - right.totalCheckouts) * multiplier ||
+          left.name.localeCompare(right.name, language)
+        )
+      case 'closedCheckouts':
+        return (
+          (left.closedCheckouts - right.closedCheckouts) * multiplier ||
+          left.name.localeCompare(right.name, language)
+        )
+      case 'name':
+      default:
+        return left.name.localeCompare(right.name, language) * multiplier
+    }
+  })
 
   const adminCount = users.filter((candidate) => candidate.role === 'Admin').length
-  function resetFilters() {
-    setMergedSearchParams(setSearchParams, {
-      search: null,
-      role: null,
-      sort: null,
-      dir: null,
-    })
-  }
 
   function renderSortableHeading(field: UserSortField, label: string) {
     return (
@@ -170,7 +154,7 @@ function UsersPage() {
         direction={sortDirection}
         isActive={sortField === field}
         label={label}
-        onSort={() => toggleSortSearchParams(setSearchParams, 'sort', 'dir', field)}
+        onSort={() => sort.toggle(field)}
       />
     )
   }
@@ -221,19 +205,16 @@ function UsersPage() {
             </button>
           ))}
         </div>
-        <FilterPanel
-          active={searchParams.toString() !== ''}
-          filteredCount={filteredUsers.length}
-          layout="users"
-          onReset={resetFilters}
-          onSearchChange={(value) =>
-            setMergedSearchParams(setSearchParams, { search: value.trim() ? value : null })
-          }
-          searchId="users-search"
-          searchPlaceholder={t.users.searchPlaceholder}
-          searchValue={searchQuery}
-          totalCount={users.length}
-        ></FilterPanel>
+        <section className="section-card section-card--compact filter-panel">
+          <ListSearch
+            searchId="users-search"
+            searchPlaceholder={t.users.searchPlaceholder}
+            searchValue={searchQuery}
+            onSearchChange={(value) =>
+              setMergedSearchParams(setSearchParams, { search: value.trim() ? value : null })
+            }
+          />
+        </section>
 
         {users.length === 0 ? (
           <div className="empty-state">

@@ -1,23 +1,16 @@
 import { usePanelSearch } from '../../hooks/usePanelSearch'
-import { useMemo } from 'react'
 
 import { useLanguage } from '../../context/LanguageContext'
 import type { CheckoutItem } from '../../types/checkout'
-import { getCheckoutWarning, WARNING_FILTERS } from '../../utils/checkoutDeadlines'
-import { matchesCheckoutSearch, sortCheckouts } from '../../utils/checkoutList'
-import {
-  getEnumSearchParam,
-  getTextSearchParam,
-  setMergedSearchParams,
-  toggleSortSearchParams,
-} from '../../utils/searchParams'
+import { getCheckoutWarning } from '../../utils/checkoutDeadlines'
+import { sortCheckouts } from '../../utils/checkoutList'
+import { filterCheckouts } from '../../utils/listFilters'
+import { getEnumSearchParam, getListSort } from '../../utils/searchParams'
 import { CheckoutCard } from './CheckoutCard'
 import { AssetCell } from '../shared/AssetCell'
 import { AssignmentActivity } from './AssignmentActivity'
 import { FilterPanel } from '../shared/FilterPanel'
 import { SortableHeading } from '../shared/SortableHeading'
-import { ViewSwitch } from '../shared/ViewSwitch'
-import { WarningFilterSelect } from '../shared/WarningFilterSelect'
 
 interface AssignedAssetsSectionProps {
   items: CheckoutItem[]
@@ -48,47 +41,31 @@ export function AssignedAssetsSection({
     ['cards', 'list'] as const,
     'list',
   )
-  const searchQuery = getTextSearchParam(searchParams, `${queryKeyPrefix}-search`)
-  const sortField = getEnumSearchParam(
+  const prefix = queryKeyPrefix + '-'
+  const sort = getListSort<AssignedAssetSortField>(
     searchParams,
-    `${queryKeyPrefix}-sort`,
-    ['asset', 'serial', 'status', 'checkedOutAt', 'dueAt'] as const,
+    setSearchParams,
+    {
+      asset: t.inventory.sortName,
+      serial: t.inventory.serial,
+      status: t.common.status,
+      checkedOutAt: t.checkouts.checkedOutAt,
+      dueAt: t.checkouts.dueAt,
+    },
     'dueAt',
-  )
-  const sortDirection = getEnumSearchParam(
-    searchParams,
-    `${queryKeyPrefix}-dir`,
-    ['asc', 'desc'] as const,
     'asc',
+    prefix,
   )
-  const warningFilter = getEnumSearchParam(
+  const { field: sortField, direction: sortDirection } = sort
+  const { groups, results } = filterCheckouts(
+    items,
     searchParams,
-    `${queryKeyPrefix}-warning`,
-    WARNING_FILTERS,
-    'all',
+    language,
+    t,
+    enableWarningFilter ? 'active' : 'all',
+    prefix,
   )
-
-  const filteredItems = useMemo(() => {
-    const result = items.filter((checkout) => {
-      const warning = getCheckoutWarning(checkout.dueAt, checkout.returnedAt) ?? 'none'
-      const matchesWarning =
-        !enableWarningFilter || warningFilter === 'all' || warning === warningFilter
-
-      return matchesWarning && matchesCheckoutSearch(checkout, searchQuery)
-    })
-
-    return sortCheckouts(result, sortField, sortDirection, language)
-  }, [enableWarningFilter, items, language, searchQuery, sortDirection, sortField, warningFilter])
-
-  function resetFilters() {
-    setMergedSearchParams(setSearchParams, {
-      [`${queryKeyPrefix}-search`]: null,
-      [`${queryKeyPrefix}-sort`]: null,
-      [`${queryKeyPrefix}-dir`]: null,
-      [`${queryKeyPrefix}-warning`]: null,
-      [`${queryKeyPrefix}-view`]: null,
-    })
-  }
+  const filteredItems = sortCheckouts(results, sortField, sortDirection, language)
 
   function renderSortableHeading(field: AssignedAssetSortField, label: string) {
     return (
@@ -96,15 +73,7 @@ export function AssignedAssetsSection({
         direction={sortDirection}
         isActive={sortField === field}
         label={label}
-        onSort={() =>
-          toggleSortSearchParams(
-            setSearchParams,
-            `${queryKeyPrefix}-sort`,
-            `${queryKeyPrefix}-dir`,
-            field,
-            field === 'checkedOutAt' ? 'desc' : 'asc',
-          )
-        }
+        onSort={() => sort.toggle(field)}
       />
     )
   }
@@ -129,43 +98,14 @@ export function AssignedAssetsSection({
       )}
 
       <FilterPanel
-        active={Array.from(searchParams.keys()).some((key) => key.startsWith(queryKeyPrefix + '-'))}
-        filterCount={Number(enableWarningFilter && warningFilter !== 'all')}
+        groups={groups}
         filteredCount={filteredItems.length}
-        layout="checkout"
-        onReset={resetFilters}
-        onSearchChange={(value) =>
-          setMergedSearchParams(setSearchParams, {
-            [`${queryKeyPrefix}-search`]: value.trim() ? value : null,
-          })
-        }
+        sort={sort}
         searchId={`${queryKeyPrefix}-assets-search`}
         searchPlaceholder={searchPlaceholder}
-        searchValue={searchQuery}
-        totalCount={items.length}
-        viewSwitch={
-          <ViewSwitch
-            value={assetView}
-            onChange={(view) =>
-              setMergedSearchParams(setSearchParams, {
-                [`${queryKeyPrefix}-view`]: view === 'cards' ? view : null,
-              })
-            }
-          />
-        }
-      >
-        {enableWarningFilter && (
-          <WarningFilterSelect
-            id={`${queryKeyPrefix}-assets-warning`}
-            value={warningFilter}
-            onChange={(value) =>
-              setMergedSearchParams(setSearchParams, {
-                [`${queryKeyPrefix}-warning`]: value === 'all' ? null : value,
-              })
-            }
-          />
-        )}
-      </FilterPanel>
+        prefix={prefix}
+        view={assetView}
+      />
 
       {filteredItems.length === 0 ? (
         <div className="empty-state">

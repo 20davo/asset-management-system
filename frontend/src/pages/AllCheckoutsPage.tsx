@@ -1,7 +1,7 @@
 import { FeedbackMessage } from '../components/shared/FeedbackMessage'
 import { Person } from '../components/shared/Person'
 import { usePanelState } from '../hooks/usePanelState'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { getAllCheckouts } from '../api/checkoutApi'
 import { CheckoutCard } from '../components/checkout/CheckoutCard'
@@ -9,19 +9,13 @@ import { AssetCell } from '../components/shared/AssetCell'
 import { AssignmentActivity } from '../components/checkout/AssignmentActivity'
 import { FilterPanel } from '../components/shared/FilterPanel'
 import { SortableHeading } from '../components/shared/SortableHeading'
-import { ViewSwitch } from '../components/shared/ViewSwitch'
-import { WarningFilterSelect } from '../components/shared/WarningFilterSelect'
 import { useLanguage } from '../context/LanguageContext'
 import type { CheckoutItem } from '../types/checkout'
 import { getApiErrorMessage } from '../utils/apiErrors'
-import { getCheckoutWarning, isCheckoutOverdue, WARNING_FILTERS } from '../utils/checkoutDeadlines'
-import { matchesCheckoutSearch, sortCheckouts } from '../utils/checkoutList'
-import {
-  getEnumSearchParam,
-  getTextSearchParam,
-  setMergedSearchParams,
-  toggleSortSearchParams,
-} from '../utils/searchParams'
+import { getCheckoutWarning, isCheckoutOverdue } from '../utils/checkoutDeadlines'
+import { sortCheckouts } from '../utils/checkoutList'
+import { filterCheckouts } from '../utils/listFilters'
+import { getEnumSearchParam, setMergedSearchParams, getListSort } from '../utils/searchParams'
 
 type CheckoutFilter = 'all' | 'active' | 'closed'
 type AllCheckoutsSortField = 'asset' | 'user' | 'status' | 'checkedOutAt' | 'dueAt' | 'returnedAt'
@@ -43,24 +37,27 @@ function AllCheckoutsPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [errorMessage, setErrorMessage] = useState('')
   const checkoutView = getEnumSearchParam(searchParams, 'view', ['cards', 'list'] as const, 'list')
-  const searchQuery = getTextSearchParam(searchParams, 'search')
   const statusFilter = getEnumSearchParam(
     searchParams,
     'state',
     ['all', 'active', 'closed'] as const,
     'all',
   )
-  const warningFilter =
-    statusFilter !== 'active'
-      ? 'all'
-      : getEnumSearchParam(searchParams, 'warning', WARNING_FILTERS, 'all')
-  const sortField = getEnumSearchParam(
+  const sort = getListSort<AllCheckoutsSortField>(
     searchParams,
-    'sort',
-    ['asset', 'user', 'status', 'checkedOutAt', 'dueAt', 'returnedAt'] as const,
+    setSearchParams,
+    {
+      asset: t.inventory.sortName,
+      user: t.common.user,
+      status: t.common.status,
+      checkedOutAt: t.checkouts.checkedOutAt,
+      dueAt: t.checkouts.dueAt,
+      returnedAt: t.checkouts.returnedAt,
+    },
     'checkedOutAt',
+    'desc',
   )
-  const sortDirection = getEnumSearchParam(searchParams, 'dir', ['asc', 'desc'] as const, 'desc')
+  const { field: sortField, direction: sortDirection } = sort
 
   useEffect(() => {
     async function loadCheckouts() {
@@ -84,28 +81,16 @@ function AllCheckoutsPage() {
   ).length
   const returnedCount = checkouts.filter((checkout) => !!checkout.returnedAt).length
 
-  const filteredCheckouts = useMemo(() => {
-    const result = checkouts.filter((checkout) => {
-      const warning = getCheckoutWarning(checkout.dueAt, checkout.returnedAt) ?? 'none'
-      const matchesStatus = statusFilter === 'all' || getCheckoutState(checkout) === statusFilter
-      const matchesWarning = warningFilter === 'all' || warning === warningFilter
-
-      return matchesStatus && matchesWarning && matchesCheckoutSearch(checkout, searchQuery)
-    })
-
-    return sortCheckouts(result, sortField, sortDirection, language)
-  }, [checkouts, language, searchQuery, sortDirection, sortField, statusFilter, warningFilter])
-
-  function resetFilters() {
-    setMergedSearchParams(setSearchParams, {
-      search: null,
-      state: null,
-      warning: null,
-      sort: null,
-      dir: null,
-      view: null,
-    })
-  }
+  const { groups, results } = filterCheckouts(
+    checkouts.filter((item) => statusFilter === 'all' || getCheckoutState(item) === statusFilter),
+    searchParams,
+    language,
+    t,
+    statusFilter === 'active' ? 'active' : 'all',
+  )
+  const filteredCheckouts = sortCheckouts(results, sortField, sortDirection, language)
+  const warnings = groups.find((group) => group.key === 'warning')?.selected
+  const overdueOnly = warnings?.length === 1 && warnings[0] === 'overdue'
 
   function renderSortableHeading(field: AllCheckoutsSortField, label: string) {
     return (
@@ -113,15 +98,7 @@ function AllCheckoutsPage() {
         direction={sortDirection}
         isActive={sortField === field}
         label={label}
-        onSort={() =>
-          toggleSortSearchParams(
-            setSearchParams,
-            'sort',
-            'dir',
-            field,
-            field === 'checkedOutAt' ? 'desc' : 'asc',
-          )
-        }
+        onSort={() => sort.toggle(field)}
       />
     )
   }
@@ -179,11 +156,11 @@ function AllCheckoutsPage() {
           <button
             type="button"
             className="overdue-filter"
-            aria-pressed={warningFilter === 'overdue'}
+            aria-pressed={overdueOnly}
             onClick={() =>
               setMergedSearchParams(
                 setSearchParams,
-                warningFilter === 'overdue'
+                overdueOnly
                   ? { state: null, warning: null }
                   : { state: 'active', warning: 'overdue' },
               )
@@ -205,42 +182,13 @@ function AllCheckoutsPage() {
           </button>
         </div>
         <FilterPanel
-          active={
-            !!searchQuery ||
-            statusFilter !== 'all' ||
-            warningFilter !== 'all' ||
-            searchParams.has('sort')
-          }
-          filterCount={Number(warningFilter !== 'all')}
+          groups={groups}
           filteredCount={filteredCheckouts.length}
-          layout="checkout-log"
-          onReset={resetFilters}
-          onSearchChange={(value) =>
-            setMergedSearchParams(setSearchParams, { search: value.trim() ? value : null })
-          }
+          sort={sort}
           searchId="all-checkouts-search"
           searchPlaceholder={t.checkouts.allSearchPlaceholder}
-          searchValue={searchQuery}
-          totalCount={checkouts.length}
-          viewSwitch={
-            <ViewSwitch
-              value={checkoutView}
-              onChange={(view) =>
-                setMergedSearchParams(setSearchParams, { view: view === 'cards' ? view : null })
-              }
-            />
-          }
-        >
-          {statusFilter === 'active' && (
-            <WarningFilterSelect
-              id="all-checkouts-warning-filter"
-              value={warningFilter}
-              onChange={(value) =>
-                setMergedSearchParams(setSearchParams, { warning: value === 'all' ? null : value })
-              }
-            />
-          )}
-        </FilterPanel>
+          view={checkoutView}
+        />
 
         {checkouts.length === 0 ? (
           <div className="empty-state">

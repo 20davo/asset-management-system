@@ -14,6 +14,7 @@ import { setForbiddenHandler, setUnauthorizedHandler } from '../api/client'
 import {
   getStoredUser,
   getToken,
+  isSessionKey,
   removeStoredUser,
   removeToken,
   setStoredUser,
@@ -70,6 +71,17 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const updateToken = useCallback((nextToken: string) => {
     setToken(nextToken)
     setTokenState(nextToken)
+  }, [])
+
+  // The storage event only fires when another tab changes the session.
+  useEffect(() => {
+    function syncSession(event: StorageEvent) {
+      if (!isSessionKey(event.key)) return
+      setTokenState(getToken())
+      setUser(getStoredUser())
+    }
+    window.addEventListener('storage', syncSession)
+    return () => window.removeEventListener('storage', syncSession)
   }, [])
 
   useEffect(() => {
