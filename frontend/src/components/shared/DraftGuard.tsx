@@ -6,10 +6,12 @@ import { withoutLanguage } from '../../utils/languagePath'
 
 function DiscardDialog({ stay, discard }: { stay: () => void; discard: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const keepButton = useRef<HTMLButtonElement>(null)
   const { t } = useLanguage()
   useLayoutEffect(() => {
     const element = dialog.current!
     element.showModal()
+    keepButton.current?.focus()
     return () => element.close()
   }, [])
 
@@ -27,11 +29,11 @@ function DiscardDialog({ stay, discard }: { stay: () => void; discard: () => voi
       <h2 id="discard-title">{t.common.discardTitle}</h2>
       <p id="discard-text">{t.common.discardText}</p>
       <div>
-        <button type="button" className="button-secondary" onClick={stay}>
-          {t.common.keepEditing}
-        </button>
         <button type="button" className="button-danger" onClick={discard}>
           {t.common.discard}
+        </button>
+        <button ref={keepButton} type="button" className="button-secondary" onClick={stay}>
+          {t.common.keepEditing}
         </button>
       </div>
     </dialog>

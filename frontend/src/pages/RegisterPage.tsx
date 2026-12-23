@@ -70,17 +70,13 @@ function RegisterPage() {
 
   return (
     <div className="auth-layout">
-      <section className="auth-aside">
-        <div className="auth-aside__heading auth-aside__heading--register">
-          <h1 className="page-title">{t.auth.registerHeroTitle}</h1>
-          <p className="page-subtitle">{t.auth.registerHeroText}</p>
-        </div>
+      <div className="auth-aside">
         <AuthIllustration register />
-      </section>
+      </div>
 
       <section className="auth-page">
         <div className="section-heading section-heading--tight">
-          <h2 className="section-heading__title">{t.auth.registerTitle}</h2>
+          <h1 className="section-heading__title">{t.auth.registerTitle}</h1>
           <p className="section-heading__text">{t.auth.registerText}</p>
         </div>
 

@@ -187,16 +187,11 @@ function UsersPage() {
         <div className="inventory-tabs" aria-label={t.common.roleFilterLabel}>
           {(
             [
-              ['all', t.users.totalUsersLabel, t.common.allShort, users.length],
-              ['Admin', t.users.adminUsersLabel, t.users.adminsShort, adminCount],
-              [
-                'User',
-                getRoleLabel('User', language),
-                t.users.usersShort,
-                users.length - adminCount,
-              ],
+              ['all', t.common.all, users.length],
+              ['Admin', t.users.adminsLabel, adminCount],
+              ['User', t.users.usersLabel, users.length - adminCount],
             ] as const
-          ).map(([role, label, shortLabel, count]) => (
+          ).map(([role, label, count]) => (
             <button
               type="button"
               key={role}
@@ -205,8 +200,7 @@ function UsersPage() {
                 setMergedSearchParams(setSearchParams, { role: role === 'all' ? null : role })
               }
             >
-              <span className="tab-long">{label}</span>
-              <span className="tab-short">{shortLabel}</span>
+              {label}
               <b>{count}</b>
             </button>
           ))}

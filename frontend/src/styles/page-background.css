@@ -1,0 +1,50 @@
+body {
+  background: transparent;
+}
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(900px 600px at 12% 0, var(--page-glow), transparent 65%),
+    linear-gradient(135deg, var(--page-start), var(--page-middle) 50%, var(--page-end));
+}
+.app .work-panel:has(.panel-body > :is(.managed-user, .equipment-details-page)) {
+  background:
+    radial-gradient(520px 420px at 12% 0, var(--page-glow), transparent 65%),
+    linear-gradient(135deg, var(--page-start), var(--page-middle) 50%, var(--page-end));
+}
+
+/* Text placed directly on the green background. */
+:is(
+  .page-hero__meta,
+  .auth-aside,
+  .not-found,
+  .data-list__header,
+  .app > .equipment-details-page > .details-crumbs,
+  .managed-user > .details-crumbs,
+  .managed-user .account-identity,
+  .managed-user .details-layout
+) {
+  --text-secondary: var(--page-text);
+  --text-muted: var(--page-text);
+  --ink-soft: var(--page-text);
+  --accent: var(--page-accent);
+  --border: var(--page-border);
+  --muted-edge: var(--page-edge);
+}
+
+.work-panel .equipment-details-page > .details-identity {
+  background: var(--surface-solid);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 16px;
+}
+.work-panel .equipment-details-page > .details-body > :is(.details-action, .section-card) {
+  background: var(--surface-solid);
+}
+[data-theme='dark'] :is(.work-panel, .discard-dialog)::backdrop {
+  background: rgba(3, 18, 18, 0.5);
+}

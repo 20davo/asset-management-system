@@ -1,3 +1,5 @@
+import { useState } from 'react'
+
 function Barcode() {
   return (
     <g fill="#203b4b">
@@ -10,7 +12,50 @@ function Barcode() {
   )
 }
 
-function InventoryScreen() {
+function ScanBeam() {
+  return (
+    <g className="scan-beam">
+      <rect x="-3" y="-5" width="96" height="10" rx="5" fill="#2fdcc3" opacity=".31" />
+      <path d="M-3 0h96" stroke="#49ceba" strokeWidth="2.4" strokeLinecap="round" />
+    </g>
+  )
+}
+
+function ScanResult() {
+  return (
+    <g className="scan-result">
+      <circle r="21" fill="#fff" />
+      <circle r="18" fill="#087e73" />
+      <path
+        d="M-9 0l6.5 6.5L9-6.5"
+        fill="none"
+        stroke="#fff"
+        strokeWidth="3.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </g>
+  )
+}
+
+function ScannedRow({ x, y, width }: { x: number; y: number; width: number }) {
+  return (
+    <rect
+      className="scan-row"
+      x={x}
+      y={y}
+      width={width}
+      height="22"
+      rx="3"
+      fill="#16b6a9"
+      fillOpacity=".13"
+      stroke="#087e73"
+      strokeWidth="1.2"
+    />
+  )
+}
+
+function InventoryScreen({ scanning }: { scanning: boolean }) {
   return (
     <g transform="translate(85 84) skewY(-14) skewX(7)">
       <rect width="214" height="132" rx="3" fill="#f3f7fa" />
@@ -37,11 +82,12 @@ function InventoryScreen() {
           {i < 2 && <path d="M-10 12h190" stroke="#dfe7ed" />}
         </g>
       ))}
+      {scanning && <ScannedRow x={13} y={49} width={188} />}
     </g>
   )
 }
 
-function Laptop() {
+function Laptop({ scanning }: { scanning: boolean }) {
   return (
     <>
       <path fill="#142d40" opacity=".11" d="M65 241l255-64 123 61-255 67z" />
@@ -58,7 +104,7 @@ function Laptop() {
         <rect width="230" height="149" rx="8" fill="#172c3e" />
         <circle cx="115" cy="4" r="1.4" fill="#7a93a6" />
       </g>
-      <InventoryScreen />
+      <InventoryScreen scanning={scanning} />
       <path
         d="M92 222v7l105 64q5 3 12 1l216-54q6-2 6-7v-4"
         fill="#7a93a8"
@@ -104,12 +150,22 @@ function Laptop() {
         >
           AMS 0011
         </text>
+        {scanning && (
+          <g transform="translate(28 15) scale(.79)">
+            <ScanBeam />
+          </g>
+        )}
       </g>
+      {scanning && (
+        <g transform="translate(440 101)">
+          <ScanResult />
+        </g>
+      )}
     </>
   )
 }
 
-function Badge() {
+function Badge({ scanning }: { scanning: boolean }) {
   return (
     <>
       <g transform="translate(101 53) rotate(-8 106 120)">
@@ -136,6 +192,7 @@ function Badge() {
           </g>
         ))}
         <rect x="29" y="190" width="146" height="19" rx="4" fill="#14796f" />
+        {scanning && <ScannedRow x={29} y={69} width={146} />}
       </g>
       <g transform="translate(296 75) rotate(12)">
         <path
@@ -172,15 +229,29 @@ function Badge() {
         <path d="M48 139h50" stroke="#b0c1d2" strokeWidth="4" />
         <g transform="translate(34 161)">
           <Barcode />
+          {scanning && <ScanBeam />}
         </g>
       </g>
+      {scanning && (
+        <g transform="translate(388 229)">
+          <ScanResult />
+        </g>
+      )}
     </>
   )
 }
 
 export function AuthIllustration({ register = false }: { register?: boolean }) {
+  const [scanning, setScanning] = useState(false)
+
   return (
-    <svg viewBox="0 0 500 320" className="auth-aside__image auth-art" aria-hidden="true">
+    <svg
+      viewBox="0 0 500 320"
+      className="auth-art"
+      aria-hidden="true"
+      onPointerEnter={() => setScanning(true)}
+      onAnimationEnd={() => setScanning(false)}
+    >
       <defs>
         <linearGradient id="metal" x2="1" y2="1">
           <stop stopColor="#adc3d5" />
@@ -195,7 +266,7 @@ export function AuthIllustration({ register = false }: { register?: boolean }) {
         </pattern>
       </defs>
       <rect x="24" y="40" width="452" height="240" fill="url(#dots)" opacity=".32" />
-      {register ? <Badge /> : <Laptop />}
+      {register ? <Badge scanning={scanning} /> : <Laptop scanning={scanning} />}
     </svg>
   )
 }

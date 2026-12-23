@@ -1,4 +1,4 @@
-![Inventory page on desktop and mobile](./docs/banner.png)
+![Inventory page on desktop and assignments page on mobile](./docs/banner.png)
 
 [![CI](https://github.com/20davo/asset-management-system/actions/workflows/ci.yml/badge.svg)](https://github.com/20davo/asset-management-system/actions/workflows/ci.yml)
 ![.NET 10](https://img.shields.io/badge/.NET_10-512BD4?logo=dotnet&logoColor=white)
@@ -15,23 +15,14 @@ This portfolio project is built with an ASP.NET Core REST API, a React frontend,
 
 Try the **[live demo](https://www.assetmanagement-demo.hu)**.
 
-> [!NOTE]
+> [!TIP]
 > You can use the demo accounts or register your own. The first load can take a short while because the demo runs on free hosting.
 
 ## Business rules
 
 **Asset states**
 
-```mermaid
-stateDiagram-v2
-    direction LR
-    state "Checked out" as CheckedOut
-    state "In maintenance" as Maintenance
-    Available --> CheckedOut: check out
-    CheckedOut --> Available: return
-    Available --> Maintenance: move to maintenance
-    Maintenance --> Available: mark as available
-```
+![Asset states: available, checked out, and in maintenance](./docs/asset-states.svg)
 
 **Permissions**
 
@@ -52,15 +43,7 @@ stateDiagram-v2
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    B["Browser<br>React app"] -->|"JSON + JWT"| C
-    subgraph API["ASP.NET Core API"]
-        C["Controllers"] --> S["Services"] --> E["EF Core"]
-    end
-    E --> D[("PostgreSQL")]
-    S --> F[/"Image files"/]
-```
+![Architecture: the React app calls the API, which uses PostgreSQL and image files](./docs/architecture.svg)
 
 **Backend**
 
@@ -148,19 +131,7 @@ Each environment has a Docker Compose setup and can run locally.
 
 **Demo deployment**
 
-```mermaid
-flowchart LR
-    G["GitHub Actions<br>CD workflow"] -->|"Docker image"| R["GitHub Container<br>Registry"]
-    R --> A
-    G -->|"static build"| S
-    subgraph Azure
-        A["App Service<br>API container"]
-        S["Static Web Apps<br>React app"]
-        F[/"App Service storage<br>images"/]
-    end
-    A --> F
-    A --> N[("Neon<br>PostgreSQL")]
-```
+![Demo deployment: GitHub Actions deploys the API and the React app to Azure, and the database is on Neon](./docs/deployment.svg)
 
 The CD workflow is started manually and ends with a smoke test. The API deployment signs in to Azure with OpenID Connect.
 
@@ -174,4 +145,4 @@ The CD workflow is started manually and ends with a smoke test. The API deployme
 
 ## License
 
-All rights reserved. The source code is public for portfolio purposes only.
+All rights reserved. The source code is public for portfolio purposes only. See [LICENSE](./LICENSE).

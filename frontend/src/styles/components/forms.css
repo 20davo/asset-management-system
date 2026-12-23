@@ -224,10 +224,26 @@
 }
 
 .asset-image-field__actions {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: var(--space-2);
   margin-top: var(--space-2);
+}
+
+.app .asset-image-field__actions :is(.upload-control__button, button.button-form) {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 34px;
+  padding: 0 var(--space-2);
+  border-radius: 7px;
+  font-size: 13px;
+}
+
+@media (max-width: 359px) {
+  .asset-image-field__actions {
+    grid-auto-flow: row;
+  }
 }
 
 .form-field input::placeholder,

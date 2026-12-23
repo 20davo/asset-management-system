@@ -5,6 +5,7 @@ import { REGISTRATION_ENABLED } from '../../config/featureFlags'
 import { useAuth } from '../../context/AuthContext'
 import { useLanguage } from '../../context/LanguageContext'
 import { getRoleLabel } from '../../utils/labels'
+import { getInitials, getTone } from '../../utils/person'
 
 interface NavItemProps {
   end?: boolean
@@ -208,13 +209,11 @@ function Navbar() {
                   aria-expanded={isUserMenuOpen}
                   aria-label={isUserMenuOpen ? t.nav.closeUserMenu : t.nav.openUserMenu}
                 >
-                  <span className="navbar__user-icon" aria-hidden="true">
-                    {user.name
-                      .split(' ')
-                      .map((n) => n[0])
-                      .join('')
-                      .slice(0, 2)
-                      .toUpperCase() || personIcon}
+                  <span
+                    className={'navbar__user-icon tone-' + getTone(user.name)}
+                    aria-hidden="true"
+                  >
+                    {getInitials(user.name) || personIcon}
                   </span>
                   <span className="account-name">{user.name}</span>
                 </button>

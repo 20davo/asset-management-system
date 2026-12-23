@@ -36,26 +36,13 @@
     grid-template-columns: 1fr;
   }
 
+  .auth-aside {
+    display: none;
+  }
+
   .auth-page {
     max-width: 100%;
     justify-self: stretch;
-  }
-
-  .auth-aside {
-    grid-template-rows: none;
-    padding: 0;
-  }
-
-  .auth-aside__heading {
-    width: auto;
-  }
-
-  .auth-aside__heading > * {
-    white-space: normal;
-  }
-
-  .auth-aside__image {
-    display: none;
   }
 }
 

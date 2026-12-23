@@ -128,14 +128,7 @@ function AllCheckoutsPage() {
         >
           {(
             [
-              [
-                'all',
-                <>
-                  <span className="tab-long">{t.checkouts.filterAll}</span>
-                  <span className="tab-short">{t.common.allShort}</span>
-                </>,
-                checkouts.length,
-              ],
+              ['all', t.common.all, checkouts.length],
               ['active', t.checkouts.active, activeCount],
               ['closed', t.checkouts.closed, returnedCount],
             ] as const

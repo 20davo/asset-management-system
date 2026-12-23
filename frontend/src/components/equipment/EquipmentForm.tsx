@@ -186,8 +186,14 @@ export function EquipmentForm({
       </div>
 
       <aside className="admin-form__aside">
-        <div className="asset-image-field">
-          <span className="asset-image-field__label">{t.inventory.image}</span>
+        <div
+          className="asset-image-field"
+          role="group"
+          aria-labelledby={`${idPrefix}-image-label`}
+        >
+          <span id={`${idPrefix}-image-label`} className="asset-image-field__label">
+            {t.inventory.image}
+          </span>
 
           <div className="asset-image-field__preview">
             <ProtectedAssetImage

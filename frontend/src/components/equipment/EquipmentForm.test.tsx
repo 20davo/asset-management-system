@@ -126,7 +126,7 @@ describe('EquipmentForm', () => {
     expect(screen.getByLabelText('Choose image')).toBeInTheDocument()
     expect(screen.getByText('No image')).toBeInTheDocument()
     expect(
-      screen.queryByRole('button', { name: 'Remove image' }),
+      screen.queryByRole('button', { name: 'Remove' }),
     ).not.toBeInTheDocument()
   })
 
@@ -135,14 +135,14 @@ describe('EquipmentForm', () => {
     const onRemoveImage = vi.fn()
     renderForm({ form: { imagePreviewUrl: PREVIEW_DATA_URL }, onRemoveImage })
 
-    expect(screen.getByLabelText('Replace image')).toBeInTheDocument()
+    expect(screen.getByLabelText('Replace')).toBeInTheDocument()
     expect(screen.queryByLabelText('Choose image')).not.toBeInTheDocument()
     expect(screen.getByRole('img', { name: 'Name' })).toHaveAttribute(
       'src',
       PREVIEW_DATA_URL,
     )
 
-    await user.click(screen.getByRole('button', { name: 'Remove image' }))
+    await user.click(screen.getByRole('button', { name: 'Remove' }))
 
     expect(onRemoveImage).toHaveBeenCalledTimes(1)
   })

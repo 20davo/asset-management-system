@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 196" width="880" height="196" role="img" aria-label="Demo deployment" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" text-anchor="middle">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c3ebe4"/><stop offset=".5" stop-color="#b3dfd8"/><stop offset="1" stop-color="#a3cfd3"/></linearGradient><radialGradient id="r" cx=".12" cy="0" r=".6"><stop offset="0" stop-color="#e6f8f5"/><stop offset="1" stop-color="#e6f8f5" stop-opacity="0"/></radialGradient><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#06403d"/></marker></defs>
+<rect x=".5" y=".5" width="879" height="195" rx="12" fill="url(#g)"/>
+<rect x=".5" y=".5" width="879" height="195" rx="12" fill="url(#r)"/>
+<rect x="420" y="14" width="282" height="168" rx="10" fill="#ffffff80" stroke="#ffffffcc"/>
+<text x="561.0" y="32" font-size="14" font-weight="700" fill="#10262a">Azure</text>
+<rect x="24" y="42" width="124" height="124" rx="8" fill="#eceff3" stroke="#7d8894" stroke-width="1.2"/>
+<text x="86.0" y="101.0" font-size="14" font-weight="600" fill="#151c27">GitHub Actions</text>
+<text x="86.0" y="118.0" font-size="12.5" fill="#2f3b46">CD workflow</text>
+<rect x="252" y="42" width="124" height="46" rx="8" fill="#eceff3" stroke="#7d8894" stroke-width="1.2"/>
+<text x="314.0" y="62.0" font-size="13" font-weight="600" fill="#151c27">GitHub Container</text>
+<text x="314.0" y="79.0" font-size="12.5" fill="#2f3b46">Registry</text>
+<rect x="436" y="42" width="124" height="46" rx="8" fill="#d3f0e0" stroke="#1f9468" stroke-width="1.2"/>
+<text x="498.0" y="62.0" font-size="14" font-weight="600" fill="#151c27">App Service</text>
+<text x="498.0" y="79.0" font-size="12.5" fill="#2f3b46">API container</text>
+<rect x="436" y="120" width="124" height="46" rx="8" fill="#dce9f9" stroke="#4a7dbd" stroke-width="1.2"/>
+<text x="498.0" y="140.0" font-size="14" font-weight="600" fill="#151c27">Static Web Apps</text>
+<text x="498.0" y="157.0" font-size="12.5" fill="#2f3b46">React app</text>
+<rect x="580" y="120" width="106" height="46" rx="8" fill="#fcebd0" stroke="#b8730f" stroke-width="1.2"/>
+<text x="633.0" y="140.0" font-size="14" font-weight="600" fill="#151c27">App storage</text>
+<text x="633.0" y="157.0" font-size="12.5" fill="#2f3b46">image files</text>
+<path d="M744 39v52a56.0 9 0 0 0 112 0v-52" fill="#e8e3f8" stroke="#7b69bd" stroke-width="1.2"/>
+<ellipse cx="800.0" cy="39" rx="56.0" ry="9" fill="#e8e3f8" stroke="#7b69bd" stroke-width="1.2"/>
+<text x="800.0" y="71.0" font-size="14" font-weight="600" fill="#151c27">Neon</text>
+<text x="800.0" y="87.0" font-size="12.5" fill="#2f3b46">PostgreSQL</text>
+<path d="M148 65H250" fill="none" stroke="#06403d" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="152" y="44" width="90" height="18" rx="9" fill="#fff" fill-opacity=".9"/>
+<text x="197" y="57" font-size="12.5" font-weight="600" fill="#10262a">Docker image</text>
+<path d="M376 65H434" fill="none" stroke="#06403d" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M148 143H434" fill="none" stroke="#06403d" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="244" y="122" width="80" height="18" rx="9" fill="#fff" fill-opacity=".9"/>
+<text x="284" y="135" font-size="12.5" font-weight="600" fill="#10262a">static build</text>
+<path d="M560 58H742" fill="none" stroke="#06403d" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M560 76H633V118" fill="none" stroke="#06403d" stroke-width="1.6" marker-end="url(#a)"/>
+</svg>

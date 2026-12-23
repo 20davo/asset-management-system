@@ -135,7 +135,7 @@ describe('App navigation', () => {
   it('keeps the registration form usable after dismissing the demo notice', async () => {
     flags.demo = true
     openApp('/en/register')
-    const notice = await screen.findByText(/automatically reset on server startup/)
+    const notice = await screen.findByText(/when the demo is reset/)
     fireEvent.click(within(notice).getByRole('button', { name: 'Close' }))
     expect(notice).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Create account' })).toBeEnabled()

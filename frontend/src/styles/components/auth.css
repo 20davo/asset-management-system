@@ -1,49 +1,13 @@
 .auth-aside {
-  padding: var(--space-6) 0;
+  min-width: 0;
 }
 
-.auth-aside {
-  display: grid;
-  grid-template-rows: auto 1fr;
-  gap: var(--space-3);
-}
-
-.auth-aside__heading {
-  display: grid;
-  justify-self: start;
-  justify-items: center;
-  /* 2 × the image center (24px offset + 220px), so the text centers over the image. */
-  width: 488px;
-  gap: var(--space-3);
-  text-align: center;
-}
-
-.auth-aside__heading > * {
-  white-space: nowrap;
-}
-
-/* 2 × the laptop center (66px offset + 200px), not the whole image with the mouse. */
-.auth-aside__heading--register {
-  width: 532px;
-}
-
-.auth-aside .page-title {
-  font-size: clamp(1.75rem, 2.2vw, 2rem);
-  font-weight: var(--weight-extrabold);
-}
-
-.auth-aside .page-subtitle {
-  font-size: 20px;
-}
-
-.auth-aside__image {
-  justify-self: start;
-  align-self: start;
+.auth-art {
+  display: block;
   width: 100%;
-  max-width: 440px;
   height: auto;
-  margin-top: var(--space-4);
-  margin-left: var(--space-6);
+  margin-left: -30px;
+  color: var(--ink-soft);
 }
 
 .auth-page__footer {
@@ -138,4 +102,124 @@
 .auth-page__footer a {
   color: var(--text-primary);
   font-weight: var(--weight-bold);
+}
+
+.auth-aside,
+.auth-page {
+  animation: auth-enter 1s cubic-bezier(0.22, 0.74, 0.25, 1) backwards;
+}
+
+.auth-page {
+  animation-delay: 0.18s;
+}
+
+.auth-page .form-field input {
+  animation: field-glow 0.75s ease-in-out 1.2s;
+}
+
+.auth-page .form-field:nth-child(2) input {
+  animation-delay: 1.65s;
+}
+
+.auth-page .form-field:nth-child(3) input {
+  animation-delay: 2.1s;
+}
+
+/* Ends the glow early. "animation: none" would play it again on blur. */
+.auth-page .auth-form:focus-within input {
+  animation-duration: 0s;
+  animation-delay: 0s;
+}
+
+/* The drawing reacts to the pointer only after the entrance and the glow. */
+.auth-art {
+  animation: art-wait 2.85s;
+}
+
+.scan-beam {
+  animation: scan-beam 2.4s ease-in-out both;
+}
+
+.scan-result {
+  animation: scan-result 2.4s ease-out both;
+}
+
+.scan-row {
+  animation: scan-row 2.4s linear both;
+}
+
+@keyframes auth-enter {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  64% {
+    opacity: 1;
+  }
+}
+
+@keyframes field-glow {
+  50% {
+    border-color: #12a594;
+    box-shadow: 0 0 0 4px rgba(47, 181, 164, 0.4);
+  }
+}
+
+@keyframes art-wait {
+  from,
+  to {
+    pointer-events: none;
+  }
+}
+
+@keyframes scan-beam {
+  0% {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+  12%,
+  50% {
+    opacity: 1;
+  }
+  30% {
+    transform: translateY(22px);
+  }
+  60%,
+  100% {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes scan-result {
+  0%,
+  58% {
+    opacity: 1;
+    transform: scale(0);
+  }
+  69% {
+    transform: scale(1.09);
+  }
+  76%,
+  100% {
+    transform: none;
+  }
+  89% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes scan-row {
+  0%,
+  57%,
+  100% {
+    opacity: 0;
+  }
+  66%,
+  91% {
+    opacity: 1;
+  }
 }

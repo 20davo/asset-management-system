@@ -93,12 +93,12 @@ body {
 .navbar .navbar__user-icon {
   display: grid;
   place-items: center;
-  background: var(--tint);
-  color: var(--accent);
   width: 34px;
   height: 34px;
   font-size: 12px;
   font-weight: 700;
+  line-height: 1;
+  padding-bottom: 0.13em;
   border-radius: 50%;
 }
 .account-name {
@@ -141,10 +141,6 @@ body {
 .mobile-nav,
 .mobile-soon {
   display: none;
-}
-.auth-aside .page-title {
-  font-weight: 680;
-  letter-spacing: -0.7px;
 }
 .row-menu {
   inset: auto;
@@ -312,15 +308,8 @@ body {
   grid-template-columns: minmax(0, 1fr);
 }
 .data-list__header {
-  background: var(--surface-raised);
-  border: 1px solid var(--border);
-  border-radius: 10px 10px 0 0;
+  border-inline: 1px solid transparent;
   min-height: 39px;
-  border-bottom: 0;
-}
-.inventory-board .data-list__header {
-  border-top: 0;
-  border-radius: 0;
 }
 .data-list__heading {
   font-size: 12px;
@@ -539,31 +528,9 @@ body {
   overflow-wrap: anywhere;
 }
 .auth-layout {
-  max-width: 1000px;
+  max-width: 1120px;
   margin: clamp(15px, 7vh, 80px) auto;
   align-items: center;
-}
-.auth-aside {
-  gap: 18px;
-  display: flex;
-  align-items: center;
-  flex-direction: column;
-  min-width: 0;
-}
-.auth-aside__heading {
-  width: auto;
-  gap: 8px;
-}
-.auth-aside .page-subtitle {
-  font-size: 17px;
-}
-.auth-aside__heading > * {
-  white-space: normal;
-}
-.auth-aside__image {
-  margin: 10px 0 0;
-  max-width: 385px;
-  align-self: center;
 }
 .auth-page {
   padding: 32px;
@@ -812,9 +779,6 @@ body {
   .data-list__row .status-badge,
   .data-list--inventory .data-list__value {
     font-size: 12px;
-  }
-  .auth-aside {
-    display: none;
   }
   .auth-page {
     padding: 22px;

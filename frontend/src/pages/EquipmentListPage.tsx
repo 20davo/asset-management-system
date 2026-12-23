@@ -622,7 +622,7 @@ function EquipmentListPage() {
         <div className="inventory-tabs" aria-label={t.inventory.statusFilterLabel}>
           {(
             [
-              ['all', mobile ? t.common.allShort : t.inventory.allAssets, equipments.length],
+              ['all', t.common.all, equipments.length],
               ['Available', t.inventory.available, availableCount],
               ['CheckedOut', t.inventory.checkedOut, checkedOutCount],
               ['Maintenance', t.inventory.maintenance, maintenanceCount],

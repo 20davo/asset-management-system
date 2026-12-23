@@ -150,7 +150,6 @@
 
 .navbar__user-trigger--open .navbar__user-icon {
   border-color: var(--text-primary);
-  background: var(--surface-soft);
 }
 
 .navbar__dropdown {

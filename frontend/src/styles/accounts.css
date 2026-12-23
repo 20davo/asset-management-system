@@ -60,8 +60,7 @@
   width: 48px;
   height: 48px;
   font-size: 16px;
-  background: var(--tint);
-  color: var(--accent);
+  padding: 0;
 }
 .account-identity .person-copy {
   display: flex;
@@ -97,8 +96,7 @@
   width: 15px;
   height: 15px;
 }
-.app .profile-page .details-layout,
-.app .managed-user .details-layout {
+.app .profile-page .details-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 20px;
@@ -121,39 +119,117 @@
 .account-workspace {
   display: grid;
   min-width: 0;
-  gap: 18px;
+  gap: 22px;
+}
+.account-workspace > .assignment-list {
+  padding-top: 20px;
+  border-top: 1px solid var(--page-border);
+}
+.app .managed-user .form-row {
+  grid-template-columns: minmax(0, 1fr);
+}
+.managed-user :is(.auth-form, .form-row) {
+  gap: 11px;
+}
+.managed-user .form-field {
+  gap: 5px;
+}
+.managed-user .form-actions {
+  margin-top: 5px;
 }
 .app .managed-user .details-layout > aside {
-  padding: 0;
-  border: none;
+  position: relative;
+  overflow: hidden;
+  padding: 16px;
+  background: var(--surface-solid);
+  border: 1px solid color-mix(in srgb, var(--state-danger) 38%, var(--surface-solid));
+  border-radius: var(--radius-md);
+  box-shadow: none;
+}
+@media (min-width: 700px) {
+  .app .managed-user .details-layout {
+    grid-template-columns: 260px minmax(0, 1fr);
+    align-items: start;
+    gap: 28px;
+  }
+  .app .managed-user .details-layout > aside {
+    margin-top: 25px;
+  }
 }
 .app .managed-user .user-delete {
   margin: 0;
-  padding: 15px 0 0;
-  align-items: center;
-  gap: 4px 14px;
-  grid-template-columns: 1fr auto;
+  padding: 0;
+  border: none;
+  gap: 0;
+}
+.managed-user .user-delete > :not(.user-delete__icon) {
+  position: relative;
+}
+.user-delete__icon {
+  position: absolute;
+  right: -48px;
+  bottom: -52px;
+  width: 230px;
+  height: 230px;
+  color: var(--state-danger);
+  opacity: 0.14;
+  pointer-events: none;
+}
+.user-delete__icon svg {
+  width: 100%;
+  height: 100%;
+}
+.managed-user .user-delete__text {
+  margin-top: 10px;
 }
 .app .managed-user .user-delete__label {
   color: var(--text-primary);
-  font-size: 14px;
+  font-size: 15px;
+  line-height: 1.35;
   text-transform: none;
   letter-spacing: 0;
-  font-weight: 600;
+  font-weight: 650;
+}
+.user-delete__effects {
+  display: grid;
+  gap: 7px;
+  margin: 10px 0 0 6px;
+  padding: 0;
+  list-style: none;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.user-delete__effects li {
+  position: relative;
+  padding-left: 16px;
+}
+.user-delete__effects li::before {
+  content: '';
+  position: absolute;
+  top: 7px;
+  left: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--state-danger);
+}
+.user-delete__effects strong {
+  font-weight: 650;
 }
 .app .managed-user .user-delete .profile-actions {
-  grid-area: 1 / 2 / span 2;
-  margin: 0;
+  margin: 14px 0 0;
 }
 .app .managed-user .user-delete button {
-  background: transparent;
+  background: var(--surface-solid);
   color: var(--state-danger);
-  border: 1px solid var(--muted-edge);
+  border: 1px solid color-mix(in srgb, var(--state-danger) 42%, var(--surface-solid));
   box-shadow: none;
 }
 .app .managed-user .user-delete button:enabled:hover {
-  border-color: currentColor;
-  background: var(--error-soft);
+  border-color: #b3261e;
+  background: #b3261e;
+  color: #fff;
 }
 .account-overview {
   min-width: 0;
@@ -162,12 +238,15 @@
   align-content: start;
 }
 @media (min-width: 600px) {
-  .app .profile-page .form-row,
-  .app .managed-user .form-row {
+  .app .profile-page .form-row {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (max-width: 780px) {
+  .managed-user .form-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(max-content, 1fr));
+  }
   .app .account-identity {
     gap: 10px;
   }
@@ -188,13 +267,6 @@
   .app button.account-edit {
     padding: 0 10px;
     font-size: 13px;
-  }
-  .app .managed-user .user-delete {
-    grid-template-columns: 1fr;
-    gap: 7px;
-  }
-  .app .managed-user .user-delete .profile-actions {
-    grid-area: auto;
   }
 }
 @media (max-width: 440px) {

@@ -81,14 +81,14 @@
 
 .app button.button-secondary.button-form,
 .button-link.button-secondary.button-form {
-  background: transparent;
+  background: var(--surface-solid);
   border-color: var(--border-strong);
   color: var(--text-primary);
 }
 
 .app button.button-secondary.button-form:hover,
 .button-link.button-secondary.button-form:hover {
-  background: var(--surface-soft);
+  background: var(--surface-raised);
   border-color: var(--text-primary);
 }
 

@@ -79,6 +79,7 @@ function UserDetailsPage({ onDataChange }: { onDataChange?: () => void }) {
   const isSelf = !!selectedUser && !!user && selectedUser.id === user.id
   const isSelfRoleLocked = isSelf && selectedUser?.role === 'Admin'
   const deleteBlocked = isSelf
+  const activeCount = checkouts.filter((checkout) => !checkout.returnedAt).length
   const changed =
     !!selectedUser &&
     (selectedUser.name !== formState.name ||
@@ -257,10 +258,28 @@ function UserDetailsPage({ onDataChange }: { onDataChange?: () => void }) {
       </article>
       <aside className="section-card section-card--compact">
         <div className="user-delete">
+          <span className="user-delete__icon">
+            <Icon kind="warning" />
+          </span>
           <span className="user-delete__label">{t.users.deleteUserLabel}</span>
-          <p className="user-delete__text">
-            {deleteBlocked ? t.users.selfDeleteBlocked : t.users.deleteUserText}
-          </p>
+          {deleteBlocked ? (
+            <p className="user-delete__text">{t.users.selfDeleteBlocked}</p>
+          ) : (
+            <ul className="user-delete__effects">
+              {activeCount > 0 && (
+                <li>
+                  <strong>{t.users.deleteAssetCount(activeCount)}</strong> {t.users.deleteAssetText}
+                </li>
+              )}
+              {checkouts.length > 0 && (
+                <li>
+                  <strong>{t.users.deleteAssignmentCount(checkouts.length)}</strong>{' '}
+                  {t.users.deleteAssignmentText}
+                </li>
+              )}
+              <li>{t.users.deleteFinalText}</li>
+            </ul>
+          )}
           <div className="profile-actions profile-actions--compact">
             <button
               type="button"
@@ -307,7 +326,7 @@ function UserDetailsPage({ onDataChange }: { onDataChange?: () => void }) {
             !managing && (
               <button
                 type="button"
-                className="button-secondary account-edit"
+                className="account-edit"
                 onClick={edit}
                 aria-label={t.inventory.edit}
                 title={t.inventory.edit}

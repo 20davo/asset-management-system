@@ -1,4 +1,11 @@
-type IconKind = 'details' | 'edit' | 'maintenance' | 'available' | 'delete' | 'close'
+type IconKind =
+  | 'details'
+  | 'edit'
+  | 'maintenance'
+  | 'available'
+  | 'delete'
+  | 'warning'
+  | 'close'
 
 export function Icon({ kind }: { kind: IconKind }) {
   switch (kind) {
@@ -82,6 +89,19 @@ export function Icon({ kind }: { kind: IconKind }) {
           />
           <path
             d="M7 7l1 12h8l1-12"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      )
+    case 'warning':
+      return (
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M12 4 3 19.5h18L12 4ZM12 10v4.5M12 17v.2"
             fill="none"
             stroke="currentColor"
             strokeWidth="1.8"

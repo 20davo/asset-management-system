@@ -72,17 +72,13 @@ function LoginPage() {
 
   return (
     <div className="auth-layout">
-      <section className="auth-aside">
-        <div className="auth-aside__heading">
-          <h1 className="page-title">{t.auth.loginHeroTitle}</h1>
-          <p className="page-subtitle">{t.auth.loginHeroText}</p>
-        </div>
+      <div className="auth-aside">
         <AuthIllustration />
-      </section>
+      </div>
 
       <section className="auth-page">
         <div className="section-heading section-heading--tight">
-          <h2 className="section-heading__title">{t.auth.loginTitle}</h2>
+          <h1 className="section-heading__title">{t.auth.loginTitle}</h1>
           <p className="section-heading__text">{t.auth.loginText}</p>
         </div>
 
