@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 92" width="880" height="92" role="img" aria-label="Asset states" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" text-anchor="middle">
+<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#9198a1"/></marker></defs>
+<rect x="24" y="22" width="136" height="48" rx="8" fill="#13283f" stroke="#4a7dbd" stroke-width="1.2"/>
+<text x="92.0" y="51.0" font-size="14" font-weight="600" fill="#e6edf3">Checked out</text>
+<rect x="372" y="22" width="136" height="48" rx="8" fill="#10301f" stroke="#2ea878" stroke-width="1.2"/>
+<text x="440.0" y="51.0" font-size="14" font-weight="600" fill="#e6edf3">Available</text>
+<rect x="720" y="22" width="136" height="48" rx="8" fill="#38270c" stroke="#c98a2b" stroke-width="1.2"/>
+<text x="788.0" y="51.0" font-size="14" font-weight="600" fill="#e6edf3">In maintenance</text>
+<path d="M372 36H162" fill="none" stroke="#9198a1" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="233" y="15" width="68" height="18" rx="9" fill="#0d1117"/>
+<text x="267" y="28" font-size="12.5" font-weight="600" fill="#e6edf3">check out</text>
+<path d="M160 58H370" fill="none" stroke="#9198a1" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="239" y="63" width="52" height="18" rx="9" fill="#0d1117"/>
+<text x="265" y="76" font-size="12.5" font-weight="600" fill="#e6edf3">return</text>
+<path d="M508 36H718" fill="none" stroke="#9198a1" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="545" y="15" width="136" height="18" rx="9" fill="#0d1117"/>
+<text x="613" y="28" font-size="12.5" font-weight="600" fill="#e6edf3">move to maintenance</text>
+<path d="M720 58H510" fill="none" stroke="#9198a1" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="556" y="63" width="118" height="18" rx="9" fill="#0d1117"/>
+<text x="615" y="76" font-size="12.5" font-weight="600" fill="#e6edf3">mark as available</text>
+</svg>

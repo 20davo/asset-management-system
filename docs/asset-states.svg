@@ -1,23 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 92" width="880" height="92" role="img" aria-label="Asset states" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" text-anchor="middle">
-<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c3ebe4"/><stop offset=".5" stop-color="#b3dfd8"/><stop offset="1" stop-color="#a3cfd3"/></linearGradient><radialGradient id="r" cx=".12" cy="0" r=".6"><stop offset="0" stop-color="#e6f8f5"/><stop offset="1" stop-color="#e6f8f5" stop-opacity="0"/></radialGradient><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#06403d"/></marker></defs>
-<rect x=".5" y=".5" width="879" height="91" rx="12" fill="url(#g)"/>
-<rect x=".5" y=".5" width="879" height="91" rx="12" fill="url(#r)"/>
+<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#57606a"/></marker></defs>
 <rect x="24" y="22" width="136" height="48" rx="8" fill="#dce9f9" stroke="#4a7dbd" stroke-width="1.2"/>
 <text x="92.0" y="51.0" font-size="14" font-weight="600" fill="#151c27">Checked out</text>
 <rect x="372" y="22" width="136" height="48" rx="8" fill="#d3f0e0" stroke="#1f9468" stroke-width="1.2"/>
 <text x="440.0" y="51.0" font-size="14" font-weight="600" fill="#151c27">Available</text>
 <rect x="720" y="22" width="136" height="48" rx="8" fill="#fcebd0" stroke="#b8730f" stroke-width="1.2"/>
 <text x="788.0" y="51.0" font-size="14" font-weight="600" fill="#151c27">In maintenance</text>
-<path d="M372 36H162" fill="none" stroke="#06403d" stroke-width="1.6" marker-end="url(#a)"/>
-<rect x="233" y="15" width="68" height="18" rx="9" fill="#fff" fill-opacity=".9"/>
-<text x="267" y="28" font-size="12.5" font-weight="600" fill="#10262a">check out</text>
-<path d="M160 58H370" fill="none" stroke="#06403d" stroke-width="1.6" marker-end="url(#a)"/>
-<rect x="239" y="63" width="52" height="18" rx="9" fill="#fff" fill-opacity=".9"/>
-<text x="265" y="76" font-size="12.5" font-weight="600" fill="#10262a">return</text>
-<path d="M508 36H718" fill="none" stroke="#06403d" stroke-width="1.6" marker-end="url(#a)"/>
-<rect x="545" y="15" width="136" height="18" rx="9" fill="#fff" fill-opacity=".9"/>
-<text x="613" y="28" font-size="12.5" font-weight="600" fill="#10262a">move to maintenance</text>
-<path d="M720 58H510" fill="none" stroke="#06403d" stroke-width="1.6" marker-end="url(#a)"/>
-<rect x="556" y="63" width="118" height="18" rx="9" fill="#fff" fill-opacity=".9"/>
-<text x="615" y="76" font-size="12.5" font-weight="600" fill="#10262a">mark as available</text>
+<path d="M372 36H162" fill="none" stroke="#57606a" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="233" y="15" width="68" height="18" rx="9" fill="#ffffff"/>
+<text x="267" y="28" font-size="12.5" font-weight="600" fill="#1f2328">check out</text>
+<path d="M160 58H370" fill="none" stroke="#57606a" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="239" y="63" width="52" height="18" rx="9" fill="#ffffff"/>
+<text x="265" y="76" font-size="12.5" font-weight="600" fill="#1f2328">return</text>
+<path d="M508 36H718" fill="none" stroke="#57606a" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="545" y="15" width="136" height="18" rx="9" fill="#ffffff"/>
+<text x="613" y="28" font-size="12.5" font-weight="600" fill="#1f2328">move to maintenance</text>
+<path d="M720 58H510" fill="none" stroke="#57606a" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="556" y="63" width="118" height="18" rx="9" fill="#ffffff"/>
+<text x="615" y="76" font-size="12.5" font-weight="600" fill="#1f2328">mark as available</text>
 </svg>

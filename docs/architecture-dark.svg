@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 196" width="880" height="196" role="img" aria-label="Architecture" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" text-anchor="middle">
+<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#9198a1"/></marker></defs>
+<rect x="220" y="14" width="452" height="86" rx="10" fill="#161b22" stroke="#30363d"/>
+<text x="446.0" y="32" font-size="14" font-weight="700" fill="#e6edf3">ASP.NET Core API</text>
+<rect x="24" y="42" width="124" height="46" rx="8" fill="#13283f" stroke="#4a7dbd" stroke-width="1.2"/>
+<text x="86.0" y="62.0" font-size="14" font-weight="600" fill="#e6edf3">Browser</text>
+<text x="86.0" y="79.0" font-size="12.5" fill="#b1bac4">React app</text>
+<rect x="236" y="42" width="116" height="46" rx="8" fill="#10301f" stroke="#2ea878" stroke-width="1.2"/>
+<text x="294.0" y="70.0" font-size="14" font-weight="600" fill="#e6edf3">Controllers</text>
+<rect x="388" y="42" width="116" height="46" rx="8" fill="#10301f" stroke="#2ea878" stroke-width="1.2"/>
+<text x="446.0" y="70.0" font-size="14" font-weight="600" fill="#e6edf3">Services</text>
+<rect x="540" y="42" width="116" height="46" rx="8" fill="#10301f" stroke="#2ea878" stroke-width="1.2"/>
+<text x="598.0" y="70.0" font-size="14" font-weight="600" fill="#e6edf3">EF Core</text>
+<path d="M740 43v44a58.0 9 0 0 0 116 0v-44" fill="#251f3d" stroke="#8f7dd6" stroke-width="1.2"/>
+<ellipse cx="798.0" cy="43" rx="58.0" ry="9" fill="#251f3d" stroke="#8f7dd6" stroke-width="1.2"/>
+<text x="798.0" y="76.0" font-size="14" font-weight="600" fill="#e6edf3">PostgreSQL</text>
+<rect x="388" y="136" width="116" height="40" rx="8" fill="#38270c" stroke="#c98a2b" stroke-width="1.2"/>
+<text x="446.0" y="161.0" font-size="14" font-weight="600" fill="#e6edf3">Image files</text>
+<path d="M148 65H234" fill="none" stroke="#9198a1" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="162" y="44" width="44" height="18" rx="9" fill="#0d1117"/>
+<text x="184" y="57" font-size="12.5" font-weight="600" fill="#e6edf3">HTTP</text>
+<path d="M352 65H386" fill="none" stroke="#9198a1" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M504 65H538" fill="none" stroke="#9198a1" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M656 65H738" fill="none" stroke="#9198a1" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M446 88V134" fill="none" stroke="#9198a1" stroke-width="1.6" marker-end="url(#a)"/>
+</svg>

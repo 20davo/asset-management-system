@@ -22,7 +22,10 @@ Try the **[live demo](https://www.assetmanagement-demo.hu)**.
 
 **Asset states**
 
-![Asset states: available, checked out, and in maintenance](./docs/asset-states.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/asset-states-dark.svg">
+  <img alt="Asset states: available, checked out, and in maintenance" src="./docs/asset-states.svg">
+</picture>
 
 **Permissions**
 
@@ -43,7 +46,10 @@ Try the **[live demo](https://www.assetmanagement-demo.hu)**.
 
 ## Architecture
 
-![Architecture: the React app calls the API, which uses PostgreSQL and image files](./docs/architecture.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/architecture-dark.svg">
+  <img alt="Architecture: the React app calls the API, which uses PostgreSQL and image files" src="./docs/architecture.svg">
+</picture>
 
 **Backend**
 
@@ -131,7 +137,10 @@ Each environment has a Docker Compose setup and can run locally.
 
 **Demo deployment**
 
-![Demo deployment: GitHub Actions deploys the API and the React app to Azure, and the database is on Neon](./docs/deployment.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/deployment-dark.svg">
+  <img alt="Demo deployment: GitHub Actions deploys the API and the React app to Azure, and the database is on Neon" src="./docs/deployment.svg">
+</picture>
 
 The CD workflow is started manually and ends with a smoke test. The API deployment signs in to Azure with OpenID Connect.
 
